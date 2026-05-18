@@ -11,6 +11,7 @@
   - [CR/DR 牙齿分割阶段记录](blog/cr-dr-segmentation-log.md)
     - [第二版算法问题测试](blog/cr-dr-issue-test-v2.md)
     - [第三版算法分辨率效果比较](blog/cr-dr-resolution-compare-v3.md)
+  - [Stock Tech Analysis](blog/stock-tech-analysis.md)
   - [PPOCRv5-ncnn 移动端速度测试](blog/ppocrv5-ncnn-mobile-test.md)
   - [DeamNet ncnn Windows](projects/deamnet-ncnn-windows.md)
   - [Raw Image Process](projects/raw-image-process.md)

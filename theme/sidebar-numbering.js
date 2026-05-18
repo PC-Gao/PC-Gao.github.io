@@ -34,37 +34,253 @@
     }
 
     if (options?.hide) {
-      number.textContent = "";
+      setNumberText(number, "");
       number.style.display = "none";
       return;
     }
 
     number.style.display = "";
-    number.textContent = text;
+    setNumberText(number, text);
+  }
+
+  function setNumberText(number, text) {
+    if (number.textContent !== text) {
+      number.textContent = text;
+    }
+  }
+
+  const fallbackPageDates = {
+    "blog/stock-tech-analysis.html": "2026-05-18",
+    "blog/ai-studio.html": "2026-04-13",
+    "blog/cr-dr-segmentation-log.html": "2026-02-01",
+    "blog/ppocrv5-ncnn-mobile-test.html": "2025-12-01",
+    "projects/deamnet-ncnn-windows.html": "2025-11-01",
+    "projects/raw-image-process.html": "2025-07-01",
+    "projects/drunet-ncnn-windows.html": "2025-07-01",
+    "projects/low-light-image-enhancement.html": "2025-07-01",
+  };
+
+  const pageDateCache = new Map();
+  let searchIndexPromise = null;
+  let guideDatesApplied = false;
+  let guideDatesApplying = false;
+  let isPatchingSidebar = false;
+  let scheduledPatch = false;
+
+  function normalizeHref(value) {
+    return (value || "")
+      .split("#")[0]
+      .split("?")[0]
+      .replace(/\\/g, "/")
+      .replace(/^.*\/book\//, "")
+      .replace(/^(\.\.\/)+/, "")
+      .replace(/^\.?\//, "")
+      .replace(/^\//, "");
+  }
+
+  function linkKey(link) {
+    return normalizeHref(link?.getAttribute("href") || link?.href || "");
+  }
+
+  function parsePageDate(text) {
+    const match = text.match(/\b(?:Published|Date|Updated):\s*(\d{4})[-./](\d{1,2})(?:[-./](\d{1,2}))?/i);
+    if (!match) {
+      return null;
+    }
+
+    const year = match[1];
+    const month = match[2].padStart(2, "0");
+    const day = (match[3] || "01").padStart(2, "0");
+    return year + "-" + month + "-" + day;
+  }
+
+  function loadSearchIndex() {
+    if (window.search?.index?.documentStore?.docs && window.search?.doc_urls) {
+      return Promise.resolve(window.search);
+    }
+
+    if (!searchIndexPromise) {
+      searchIndexPromise = new Promise((resolve) => {
+        const scriptId = "mdbook-search-index";
+        const existing = document.getElementById(scriptId);
+        const finish = () => resolve(window.search || null);
+
+        if (existing) {
+          existing.addEventListener("load", finish, { once: true });
+          existing.addEventListener("error", () => resolve(null), { once: true });
+          setTimeout(finish, 1000);
+          return;
+        }
+
+        if (!window.path_to_searchindex_js) {
+          resolve(null);
+          return;
+        }
+
+        const script = document.createElement("script");
+        script.id = scriptId;
+        script.async = true;
+        script.src = (window.path_to_root || "") + window.path_to_searchindex_js;
+        script.onload = finish;
+        script.onerror = () => resolve(null);
+        document.head.appendChild(script);
+      });
+    }
+
+    return searchIndexPromise;
+  }
+
+  async function loadPageDateFromSearchIndex(key) {
+    const search = await loadSearchIndex();
+    const docs = search?.index?.documentStore?.docs;
+    if (!docs || !Array.isArray(search.doc_urls)) {
+      return null;
+    }
+
+    const docIndex = search.doc_urls.findIndex((url) =>
+      normalizeHref(url).startsWith(key + "#")
+    );
+    if (docIndex < 0) {
+      return null;
+    }
+
+    const doc = docs[String(docIndex)] || docs[docIndex];
+    return parsePageDate([doc?.body, doc?.title, doc?.breadcrumbs].filter(Boolean).join(" "));
+  }
+
+  function dateToMonthLabel(dateText) {
+    const match = String(dateText || "").match(/^(\d{4})-(\d{2})/);
+    if (!match) {
+      return null;
+    }
+    return match[1] + "." + Number(match[2]);
+  }
+
+  function dateSortValue(dateText) {
+    const match = String(dateText || "").match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+    if (!match) {
+      return 0;
+    }
+    return Number(match[1] + match[2] + (match[3] || "01"));
+  }
+
+  async function loadPageDate(link) {
+    const key = linkKey(link);
+    if (fallbackPageDates[key]) {
+      return fallbackPageDates[key];
+    }
+
+    if (!key || key === "blog/index.html") {
+      return null;
+    }
+
+    if (!pageDateCache.has(key)) {
+      const pageUrl = link.href;
+      pageDateCache.set(
+        key,
+        loadPageDateFromSearchIndex(key).then((dateText) => {
+          if (dateText || window.location.protocol === "file:") {
+            return dateText;
+          }
+
+          return fetch(pageUrl, { cache: "force-cache" })
+            .then((response) => (response.ok ? response.text() : ""))
+            .then(parsePageDate)
+            .catch(() => null);
+        })
+      );
+    }
+
+    return pageDateCache.get(key);
+  }
+
+  function getGuideSection(root) {
+    const guideLink = findSidebarLink(root, "blog/index.html");
+    return guideLink?.closest("li.chapter-item")?.querySelector(":scope > ol.section") || null;
+  }
+
+  async function applyGuideDates(root) {
+    if (guideDatesApplied || guideDatesApplying) {
+      return;
+    }
+
+    const guideSection = getGuideSection(root);
+    if (!guideSection) {
+      return;
+    }
+
+    guideDatesApplying = true;
+    const items = Array.from(guideSection.children).filter((item) =>
+      item.matches("li.chapter-item")
+    );
+
+    try {
+      await Promise.all(
+        items.map(async (item, index) => {
+          if (!item.dataset.pcgOriginalIndex) {
+            item.dataset.pcgOriginalIndex = String(index);
+          }
+
+          const link = item.querySelector(":scope > .chapter-link-wrapper > a");
+          const dateText = await loadPageDate(link);
+          if (dateText) {
+            item.dataset.pcgDate = dateText;
+          }
+        })
+      );
+
+      const sortedItems = items.slice().sort((a, b) => {
+        const dateDelta =
+          dateSortValue(b.dataset.pcgDate) - dateSortValue(a.dataset.pcgDate);
+        return dateDelta || Number(a.dataset.pcgOriginalIndex) - Number(b.dataset.pcgOriginalIndex);
+      });
+      const changed = sortedItems.some((item, index) => item !== items[index]);
+
+      if (changed) {
+        sortedItems.forEach((item) => guideSection.appendChild(item));
+      }
+
+      guideDatesApplied = true;
+      patchSidebar(root);
+    } finally {
+      guideDatesApplying = false;
+    }
+  }
+
+  function patchSidebar(root) {
+    if (isPatchingSidebar) {
+      return;
+    }
+
+    isPatchingSidebar = true;
+    try {
+      renumberSidebar(root);
+      patchSidebarLabels(root);
+      applySidebarSectionLayout(root);
+    } finally {
+      isPatchingSidebar = false;
+    }
+  }
+
+  function scheduleSidebarPatch(root) {
+    if (isPatchingSidebar || scheduledPatch) {
+      return;
+    }
+
+    scheduledPatch = true;
+    requestAnimationFrame(() => {
+      scheduledPatch = false;
+      patchSidebar(root);
+      applyGuideDates(root);
+    });
   }
 
   function patchSidebarLabels(root) {
-    setSidebarLabel(root, "blog/ai-studio.html", "2026.4-");
     setSidebarLabel(root, "blog/image-demo-playground.html", "1.1");
     setSidebarLabel(root, "blog/ai-studio-architecture.html", "1.2");
-    setSidebarLabel(root, "blog/cr-dr-segmentation-log.html", "2026.2-");
     setSidebarLabel(root, "blog/cr-dr-issue-test-v2.html", "1.1");
     setSidebarLabel(root, "blog/cr-dr-resolution-compare-v3.html", "1.2");
-    setSidebarLabel(root, "blog/ppocrv5-ncnn-mobile-test.html", "2025.12-");
-    setSidebarLabel(root, "projects/deamnet-ncnn-windows.html", "2025.11-");
-    setSidebarLabel(root, "projects/raw-image-process.html", "2025.7-");
-    setSidebarLabel(root, "projects/drunet-ncnn-windows.html", "2025.7-");
-    setSidebarLabel(root, "projects/low-light-image-enhancement.html", "2025.7-");
   }
-
-  const guidesDateLabels = {
-    "blog/cr-dr-segmentation-log.html": "2026.2",
-    "blog/ppocrv5-ncnn-mobile-test.html": "2025.12",
-    "projects/deamnet-ncnn-windows.html": "2025.11",
-    "projects/raw-image-process.html": "2025.7",
-    "projects/drunet-ncnn-windows.html": "2025.7",
-    "projects/low-light-image-enhancement.html": "2025.7",
-  };
 
   function applySidebarSectionLayout(root) {
     const chapter = root.querySelector("ol.chapter");
@@ -142,7 +358,7 @@
       if (inPart) {
         topLevelIndex += 1;
         if (topNumber) {
-          topNumber.textContent = topLevelIndex + ".";
+          setNumberText(topNumber, topLevelIndex + ".");
         }
       }
 
@@ -162,14 +378,18 @@
         childIndex += 1;
         childNumber.style.display = "";
 
-        const parentHref = topLink.getAttribute("href") || "";
-        const childHref = childLink.getAttribute("href") || "";
+        const parentHref = linkKey(topLink);
+        const childHref = linkKey(childLink);
 
         if (parentHref === "blog/index.html") {
-          if (childHref === "blog/ai-studio.html") {
-            childNumber.textContent = "";
-            childNumber.style.display = "none";
+          const monthLabel = dateToMonthLabel(child.dataset.pcgDate || fallbackPageDates[childHref]);
+          if (monthLabel) {
+            setNumberText(childNumber, monthLabel + "-");
+          } else {
+            setNumberText(childNumber, String(childIndex));
+          }
 
+          if (childHref === "blog/ai-studio.html" || childHref === "blog/cr-dr-segmentation-log.html") {
             const nestedSection = child.querySelector(":scope > ol.section");
             if (!nestedSection) {
               return;
@@ -185,22 +405,15 @@
 
               grandChildIndex += 1;
               grandChildNumber.style.display = "";
-              grandChildNumber.textContent = "1." + grandChildIndex;
+              setNumberText(grandChildNumber, "1." + grandChildIndex);
             });
             return;
           }
-
-          if (childHref === "blog/cr-dr-segmentation-log.html") {
-            childNumber.textContent = "2026.2-";
-            return;
-          }
-
-          childNumber.textContent = guidesDateLabels[childHref] || String(childIndex);
           return;
         }
 
         const prefix = inPart ? topLevelIndex : 1;
-        childNumber.textContent = prefix + "." + childIndex;
+        setNumberText(childNumber, prefix + "." + childIndex);
       });
     });
   }
@@ -213,14 +426,11 @@
       return;
     }
 
-    renumberSidebar(scrollbox);
-    patchSidebarLabels(scrollbox);
-    applySidebarSectionLayout(scrollbox);
+    patchSidebar(scrollbox);
+    applyGuideDates(scrollbox);
 
     const observer = new MutationObserver(function () {
-      renumberSidebar(scrollbox);
-      patchSidebarLabels(scrollbox);
-      applySidebarSectionLayout(scrollbox);
+      scheduleSidebarPatch(scrollbox);
     });
 
     observer.observe(scrollbox, {
