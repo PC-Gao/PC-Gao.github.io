@@ -4,6 +4,9 @@ import Icon from '../components/Icon.astro';
 import ProjectArt from '../components/ProjectArt.astro';
 import TopicFilter from '../components/TopicFilter.astro';
 import { recentProjects, thumbnails, writing } from '../lib/posts';
+
+const categories = ['工作项目', '个人项目'];
+const groups = writing.map(item => item.category).sort((a, b) => categories.indexOf(a) - categories.indexOf(b));
 ---
 <Site title="文章" section="Writing">
   <section class="directory">
@@ -13,7 +16,7 @@ import { recentProjects, thumbnails, writing } from '../lib/posts';
     </div>
     <div class="journal" data-catalog>
       <aside>
-        <TopicFilter label="按分类筛选文章" groups={writing.map(item => item.category)} vertical />
+        <TopicFilter label="按分类筛选文章" groups={groups} vertical />
       </aside>
       <ul class="entries">
         {writing.map(item => {

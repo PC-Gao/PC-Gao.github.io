@@ -6,7 +6,7 @@ import StudyShowcase from '../components/StudyShowcase.astro';
 import TopicFilter from '../components/TopicFilter.astro';
 import { projects } from '../lib/posts';
 
-const topics = ['图像处理', '分割与重建', '桌面工具', '兴趣'];
+const topics = ['图像处理', '分割与重建', '桌面工具', '个人项目'];
 const groups = projects.map(item => item.topic).sort((a,b) => topics.indexOf(a) - topics.indexOf(b));
 ---
 <Site title="项目" section="Projects">

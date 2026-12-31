@@ -8,7 +8,7 @@ const { title, section, homePreset } = Astro.props;
 const studio = import.meta.env.PUBLIC_STUDIO && (section === '按钮实验室' || section === '项目演示');
 const portfolio = !studio;
 const links = [
-  ['Projects', '/projects.html'], ['Writing', '/writing.html'],
+  ['Projects', '/projects.html'], ['Writing', '/writing.html#工作项目'],
   ['Mabinogi', '/notes/index.html'], ['About', '/about.html'],
 ];
 if (studio) links.push(['按钮实验室', '/buttons.html']);

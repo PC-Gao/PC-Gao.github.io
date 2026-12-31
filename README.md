@@ -36,7 +36,7 @@ npm run preview
 ## 写作
 
 - 在 `src/blog/` 新建 `.md`（正文）或 `.mdx`（需要交互组件）。第一行标题用 `# 文章标题`，时间用 `> Updated: YYYY-MM-DD（更新日期）`，自动加入 Writing 和搜索。项目文章也可放在 `src/projects/`。不要把同一篇的 .md 和 .mdx 同时保留。
-- 文章分类和层级在 `src/lib/posts.ts` 维护。新文章默认归入「兴趣」，将文章 ID（如 `blog/ai-studio`）加入 `work` 即归入「工作项目」。在 `subpages` 中配置子页，子页跟随主文章分类，不在首页单列。系列按最后更新排序，正文仍显示各自日期。`summaries` 覆盖项目简介，`thumbnails` 指向公开配图，构建时单独生成 360 × 216 的列表预览，不改原图。
+- 文章分类和层级在 `src/lib/posts.ts` 维护。新文章默认归入「个人项目」，将文章 ID（如 `blog/ai-studio`）加入 `work` 即归入「工作项目」。在 `subpages` 中配置子页，子页跟随主文章分类，不在首页单列。系列按最后更新排序，正文仍显示各自日期。`summaries` 覆盖项目简介，`thumbnails` 指向公开配图，构建时单独生成 360 × 216 的列表预览，不改原图。
 - 同一文件的 `recentProjects` 维护近期项目。`images` 填项目截图或实拍样本的站内路径，多张图按顺序并排展示。`crop` 可指定截图区域，`src/pages/thumbs/[slug].webp.ts` 只处理缩略图，不改正文原图。图像增强算法迭代的三版对照图若不齐，则显示站内已有的 DR 全景原片。
 - `earlierProjects` 记录其他项目的 ID、标题、简介和筛选方向。项目页首屏的 `studies` 每项提供一对同尺寸、同位置的对照图，自动加入项目索引和工作文章。实测文章需要关联主文时用 `parent`，例如 `parent: 'blog/hdr'`；不要放进 `subpages`，否则首页和文章列表不能独立展示。手动维护专题索引 `src/blog/index.md` 和归档 `src/archive.md`。
 - 发布前运行 `npm run check` 与 `npm run build`。构建会核对每篇博客在文章目录中恰好出现一次，检查本地滑动对比图尺寸、旧链接及评论标识。新增实测请再手动检查：手机端打开「本页目录」跳转，拖动分界线或用方向键比较，切到深色模式核对图注。

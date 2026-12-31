@@ -21,7 +21,7 @@ export const recentProjects = [
     stack: 'C++ · SSE2 · CTest',
   },
   {
-    id: 'blog/mabinogi-studio', title: 'Mabinogi Studio', topic: '兴趣',
+    id: 'blog/mabinogi-studio', title: 'Mabinogi Studio', topic: '个人项目',
     images: ['/media/mabinogi-studio/home-panel.png'],
     description: '本地协议监测、战斗伤害复盘与技能提醒工具',
     stack: '.NET 10 · WinUI 3 · SQLite',
@@ -55,7 +55,7 @@ export const earlierProjects = [
   ['projects/raw-image-process', 'Raw Image Process · Python', '早期 Python 版 16 位 RAW 图像处理实验工具', '桌面工具'],
   ['projects/drunet-ncnn-windows', 'DruNet ncnn Windows', 'Windows 下 DRUNet 的 ncnn / Vulkan 简化推理实现', '图像处理'],
   ['projects/low-light-image-enhancement', 'Low Light Image Enhancement', '低照度图像增强方法代码与实验整理', '图像处理'],
-  ['blog/stock-tech-analysis', 'Stock Tech Analysis', '基于 eltdx 与 SQLite 的 Codex A 股技术分析 Skill', '兴趣'],
+  ['blog/stock-tech-analysis', 'Stock Tech Analysis', '基于 eltdx 与 SQLite 的 Codex A 股技术分析 Skill', '个人项目'],
 ].map(([id, title, description, topic]) => ({ id, title, description, topic, url: '/' + id + '.html' }));
 
 export const studies = [
@@ -94,7 +94,7 @@ export const studies = [
 ].map(item => ({ ...item, topic: '图像处理', url: '/' + item.id + '.html' }));
 
 const pack = {
-  id: 'blog/mabi-pack2', title: 'mabi-pack2', topic: '兴趣', url: '/blog/mabi-pack2.html',
+  id: 'blog/mabi-pack2', title: 'mabi-pack2', topic: '个人项目', url: '/blog/mabi-pack2.html',
   description: 'Mabinogi .it 资源包多盐值适配与目录批量解包',
 };
 export type ProjectCover = typeof recentProjects[number]['cover'];
@@ -164,7 +164,7 @@ export const writing = articles.filter(post => !children.has(post.id)).map(post 
   const latest = [post, ...parts].map(item => item.date).sort().filter(Boolean).at(-1);
   const project = projects.find(item => item.id === post.id);
   const summary = summaries[post.id] ?? project?.description;
-  return { ...post, latest, summary, category: work.has(post.id) ? '工作项目' : '兴趣', children: parts };
+  return { ...post, latest, summary, category: work.has(post.id) ? '工作项目' : '个人项目', children: parts };
 }).sort((a, b) => Number(b.id === 'imaging') - Number(a.id === 'imaging')
   || (b.latest ?? '').localeCompare(a.latest ?? '') || priority(a.id) - priority(b.id));
 

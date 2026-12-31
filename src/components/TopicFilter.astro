@@ -26,9 +26,10 @@ const topics = [...new Set(groups)];
     catalog.toggleAttribute('data-filtered', !!topic);
   }
   function restore() {
-    // Older article breadcrumbs link to /writing.html#工作项目 or #兴趣.
+    // Older article breadcrumbs link to /writing.html#工作项目 or #个人项目 (legacy #兴趣).
     let hash = '';
     try { hash = decodeURIComponent(location.hash.slice(1)); } catch {}
+    if (hash === '兴趣') hash = '个人项目';
     const current = buttons.find(button => button.dataset.filter === hash);
     select(current?.dataset.filter ?? '');
   }
