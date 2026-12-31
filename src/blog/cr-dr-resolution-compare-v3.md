@@ -2,7 +2,9 @@
 
 > Updated: 2026-04-13（更新日期）
 
-| 编号 | 原图 | 第一版 | 第二版 | 第三版 1216x1600 | 第三版 768x1024 | 第三版 1120x1120 |
+本页在 38 组局部 CR/DR 牙片上并排对比原图、第一版、第二版以及第三版三种输入尺寸（`1216×1600`、`768×1024`、`1120×1120`）的分割效果，用于权衡细小结构检出与推理耗时（点击表格内任意图片可放大查看）。
+
+| 编号 | 原图 | 第一版 | 第二版 | 第三版 1216×1600 | 第三版 768×1024 | 第三版 1120×1120 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 131315.jpg | ![image.png](./cr-dr-assets/0fb7c4e4-f408-4930-9cca-337c85629c22.jpg) | ![image.png](./cr-dr-assets/5686e860-fa4f-4252-9ad8-ca59cfb542f4.jpg) | ![image.png](./cr-dr-assets/73820727-705e-461a-9754-f4583404f92b.jpg) | ![image.png](./cr-dr-assets/f8f8143b-114c-48dc-be56-dac20df55c09.jpg) | ![image.png](./cr-dr-assets/7635d8a4-bdbf-420f-8a19-44c0f85d701f.jpg) | ![image.png](./cr-dr-assets/50813b60-b29d-4943-8cae-d31411983117.jpg) |
 | 131316.jpg | ![image.png](./cr-dr-assets/4e671204-a266-45c5-ba92-f3825413a5f6.jpg) | ![image.png](./cr-dr-assets/b8b779d0-0cee-4c9d-847f-f4978cf9e3fe.jpg) | ![image.png](./cr-dr-assets/8a99cf52-1b94-437a-8c73-f31d93879757.jpg) | ![image.png](./cr-dr-assets/52a6512d-e20b-4ec0-b21c-d74a38b3a9d8.jpg) | ![image.png](./cr-dr-assets/3416a6ad-5c66-4e93-b330-2683c01c47df.jpg) | ![image.png](./cr-dr-assets/5ac05010-6142-448c-af65-a9fefa693618.jpg) |
@@ -42,5 +44,7 @@
 | 131363.jpg | ![image.png](./cr-dr-assets/e566875d-3728-46cb-9296-2fa41181d20a.jpg) | ![image.png](./cr-dr-assets/3b85ec39-31d1-47bc-8074-b31bd48aec2a.jpg) | ![image.png](./cr-dr-assets/5380265f-6e9a-4e8a-a48a-33d5cb1266b7.jpg) | ![image.png](./cr-dr-assets/dda927bc-3b88-4d5b-a871-db63ef1e1ba7.jpg) | ![image.png](./cr-dr-assets/57c4f28c-1d54-48a0-b450-57556c76be11.jpg) | ![image.png](./cr-dr-assets/8c41ec4c-fcc4-430a-9dd0-206536f10409.jpg) |
 | 131364.jpg | ![image.png](./cr-dr-assets/ea0663c4-61d2-4d33-ba76-e90204db78b5.jpg) | ![image.png](./cr-dr-assets/6ba5e74b-ef0d-40f2-9108-5318eeb120e6.jpg) | ![image.png](./cr-dr-assets/187aa0e3-1461-4eb0-bf3a-ce30462a70b6.jpg) | ![image.png](./cr-dr-assets/0a471f9a-c339-4f7d-854e-b8c5eef9b89d.jpg) | ![image.png](./cr-dr-assets/3a72534f-bb95-4c47-847e-8cbd8002d30b.jpg) | ![image.png](./cr-dr-assets/9f37a3a3-ed8a-4f2d-b078-783ec41ac400.jpg) |
 | 131365.jpg | ![image.png](./cr-dr-assets/5cf2ced0-678a-4fe7-8a42-e0a5255cbca0.jpg) | ![image.png](./cr-dr-assets/ab8906b3-c4b4-4285-b6c8-7879cfe637e9.jpg) | ![image.png](./cr-dr-assets/a92fc0d8-1bd2-4d0d-b8e6-5bb264779268.jpg) | ![image.png](./cr-dr-assets/310e03a9-5b47-4dbe-928c-156bc970a81c.jpg) | ![image.png](./cr-dr-assets/dfeb03fd-2cd6-4fac-bc73-498bbaa4395b.jpg) | ![image.png](./cr-dr-assets/20e0b86c-b0c6-454b-80d2-e9862f66b3b6.jpg) |
+
+综合这 38 组对照，高分辨率在细小龋坏与边缘修复体上细节更完整，但推理开销明显上升；后续多任务拆分落地时折中统一采用 `1024 × 1024` 方形输入，具体四模型评估见 [CR/DR 局部牙片多任务分割评估](./dr-dental-segmentation.mdx)。
 
 

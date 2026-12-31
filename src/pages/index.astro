@@ -1,0 +1,6 @@
+---
+const { default: Home } = import.meta.env.PUBLIC_STUDIO
+  ? await import('../lab/Home.astro')
+  : await import('../components/PortfolioHome.astro');
+---
+<Home />

@@ -1,0 +1,92 @@
+---
+import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
+import ProjectArt from '../components/ProjectArt.astro';
+import TopicFilter from '../components/TopicFilter.astro';
+import { recentProjects, thumbnails, writing } from '../lib/posts';
+---
+<Site title="文章" section="Writing">
+  <section class="directory">
+    <div class="section-top">
+      <h1>文章 <span lang="en">Writing</span></h1>
+      <a class="more" href="/archive.html">内容归档 <Icon name="arrow" size={16} /></a>
+    </div>
+    <div class="journal" data-catalog>
+      <aside>
+        <TopicFilter label="按分类筛选文章" groups={writing.map(item => item.category)} vertical />
+      </aside>
+      <ul class="entries">
+        {writing.map(item => {
+          const cover = recentProjects.find(project => project.id === item.id)?.cover;
+          const thumb = thumbnails[item.id] ? '/thumbs/' + item.id.split('/').pop() + '.webp'
+            : item.id === 'imaging' ? '/samples/volume-result.png' : undefined;
+          return (
+            <li class="entry" data-topic={item.category}>
+              <a class="story" href={item.url}>
+                <div>
+                  <div class="meta">
+                    {item.latest && <time datetime={item.latest}>{item.latest !== item.date && '系列更新 '}{item.latest.replaceAll('-', '.')}</time>}
+                    <span>{item.id === 'imaging' ? '影像专题' : item.category}</span>
+                  </div>
+                  <h2>{item.title}</h2>
+                  {item.summary && <p>{item.summary}</p>}
+                </div>
+                {thumb ? <img src={thumb} alt="" loading="lazy" decoding="async" width="360" height="216" />
+                  : cover ? <ProjectArt cover={cover} />
+                  : <Icon name="arrow" size={21} />}
+              </a>
+              {item.children.length > 0 && (
+                <ul class="children">
+                  {item.children.map(child => (
+                    <li><a href={child.url}><Icon name="arrow" size={15} />{child.title}</a></li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+</Site>
+<style>
+  .journal { display: grid; grid-template-columns: 21% minmax(0, 1fr); border-top: 1px solid var(--line); }
+  aside { position: sticky; top: 18px; align-self: start; padding-top: 22px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .entry { border-bottom: 1px solid var(--line); padding-block: clamp(26px,2.5vw,42px); }
+  .story { display: flex; align-items: center; justify-content: space-between; gap: clamp(22px,4vw,70px); }
+  .story > div { min-width: 0; }
+  .meta { display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 13px; }
+  time { font-variant-numeric: tabular-nums; letter-spacing: .025em; }
+  time + span::before { content: '/'; opacity: .55; margin-right: 12px; }
+  h2 { font-size: clamp(1.3125rem, .875rem + .875vw, 1.875rem); line-height: 1.38; font-weight: 500; letter-spacing: -.02em; margin-top: 9px; overflow-wrap: anywhere; }
+  p { color: var(--muted); font-size: clamp(15px,1.18vw,18px); margin-top: 8px; text-wrap: pretty; }
+  .story img, .story :global(.illustration) {
+    flex: none; width: min(21%, 180px); height: auto; aspect-ratio: 5/3; object-fit: cover;
+    border-radius: 10px; background: var(--panel);
+  }
+  .story img, .story > :global(svg) { transition: transform .32s; }
+  .story > :global(svg) { flex: none; }
+  .story:is(:hover,:focus-visible) img { transform: scale(1.024); }
+  .story:is(:hover,:focus-visible) > :global(svg) { transform: translateX(4px); }
+  a:is(:hover,:focus-visible) { color: var(--accent); }
+  .children { margin-top: 14px; color: var(--muted); font-size: 15px; }
+  .children a { display: inline-flex; align-items: baseline; gap: 9px; padding-block: 5px; }
+  .children :global(svg) { flex: none; align-self: flex-start; margin-top: 5px; }
+  @media (max-width: 800px) {
+    .journal { display: block; border-top: 0; }
+    aside { position: static; padding: 0; border-bottom: 1px solid var(--line); }
+    .section-top { margin-bottom: 20px; }
+    .story { gap: 18px; }
+    .story img, .story :global(.illustration) { width: 24%; }
+  }
+  @media (max-width: 560px) {
+    .story { align-items: start; gap: 14px; }
+    .story img, .story :global(.illustration) { width: 25%; border-radius: 7px; margin-top: 30px; }
+    .story > :global(svg) { margin-top: 35px; }
+    h2 { font-size: 18px; }
+    .meta { font-size: 12px; }
+    p, .children { font-size: 14px; }
+    .children { margin-top: 10px; }
+  }
+</style>

@@ -1,0 +1,98 @@
+---
+import Icon from './Icon.astro';
+import ImageCompare from './media/ImageCompare.astro';
+import { studies } from '../lib/posts';
+---
+<section class="showcase" aria-label="影像实测">
+  <div class="switch" role="group" aria-label="切换实测项目" hidden>
+    {studies.map(({ title }, i) => <button type="button" aria-pressed={i === 0}>{title}</button>)}
+  </div>
+  {studies.map((item, i) => (
+    <div class="sample" hidden={i > 0}>
+      <div class="demo">
+        <ImageCompare before={item.before} after={item.after} beforeLabel={item.beforeLabel} afterLabel={item.afterLabel} position={42} />
+      </div>
+      <div class="copy">
+        <h2>{item.headline}</h2>
+        <p>{item.intro}</p>
+        <a href={item.url}>查看完整实测 <Icon name="arrow" size={18} /></a>
+      </div>
+    </div>
+  ))}
+</section>
+<script>
+  const chooser = document.querySelector<HTMLElement>('.showcase .switch')!;
+  const buttons = chooser.querySelectorAll('button');
+  const samples = document.querySelectorAll<HTMLElement>('.showcase .sample');
+  chooser.hidden = false;
+  let requested = 0;
+  buttons.forEach((button, index) => {
+    const images = samples[index].querySelectorAll('img');
+    const prepare = () => images.forEach(image => image.loading = 'eager');
+    button.onpointerenter = button.onfocus = prepare;
+    button.onclick = async () => {
+      requested = index;
+      if (!samples[index].hidden) return;
+      prepare();
+      chooser.setAttribute('aria-busy', 'true');
+      // Keep the last comparison visible until both sides of the next one can paint.
+      await Promise.allSettled(Array.from(images, image => image.decode()));
+      if (requested !== index) return;
+      chooser.removeAttribute('aria-busy');
+      buttons.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)));
+      samples.forEach((sample, i) => sample.hidden = i !== index);
+    };
+  });
+</script>
+<style>
+  .showcase { display: grid; grid-template-columns: 56% 1fr; grid-template-rows: 1fr auto auto 1fr; column-gap: 6%; }
+  .sample:not([hidden]) { display: contents; }
+  .demo { grid-area: 1 / 1 / -1; align-self: center; min-width: 0; }
+  .demo :global(.image-viewer) { margin: 0; }
+  .demo :global(image-inspector:not([data-expanded])) { position: relative; border-radius: 16px; border: 0; }
+  .demo :global(image-inspector:not([data-expanded]) .iv-stage) { aspect-ratio: 1.82; }
+  .demo :global(image-inspector:not([data-expanded]) .iv-stage > img) { height: 100%; max-height: none; object-fit: cover; }
+  .demo :global(image-inspector:not([data-expanded]) .iv-controls) {
+    position: absolute; inset: 0; z-index: 1; padding: 14px; align-items: start; pointer-events: none;
+  }
+  .demo :global(image-inspector:not([data-expanded]) .iv-pair) { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+  .demo :global(image-inspector:not([data-expanded]) .iv-pair > span) { display: none; }
+  .demo :global(image-inspector:not([data-expanded]) .iv-pair b) {
+    background: #131416b3; padding: 4px 10px; color: #fff; font-size: 13px; font-weight: 400; border-radius: 7px;
+  }
+  .demo :global(image-inspector:not([data-expanded]) .iv-expand) {
+    position: absolute; bottom: 14px; right: 14px; border-radius: 50%; background: #131416b3; color: white; pointer-events: auto;
+  }
+  .switch:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; grid-area: 2 / 2; align-self: end; margin-bottom: clamp(18px,2vw,32px); }
+  .switch button { border-radius: 24px; border: 1px solid var(--line); padding: 7px 12px; font-size: 14px; white-space: nowrap; }
+  .switch button:hover { background: var(--panel); }
+  .switch button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  .copy { grid-area: 3 / 2; }
+  h2 { font-size: clamp(1.625rem, .875rem + 1.5vw, 2.625rem); font-weight: 500; line-height: 1.3; letter-spacing: -.032em; }
+  p { margin-top: 14px; font-size: clamp(16px,1.23vw,19px); line-height: 1.72; color: var(--muted); text-wrap: pretty; }
+  .copy a { display: inline-flex; align-items: center; gap: 10px; margin-top: clamp(22px,2.2vw,38px); font-size: 15px; }
+  .copy a :global(svg) { transition: transform .2s; }
+  .copy a:is(:hover,:focus-visible) { color: var(--accent); }
+  .copy a:is(:hover,:focus-visible) :global(svg) { transform: translateX(4px); }
+  @media (prefers-reduced-motion: no-preference) {
+    .sample:not([hidden]) > div { animation: show-study .26s ease-out; }
+    @keyframes show-study { from { opacity: .4; } }
+  }
+  @media (740px < width <= 1190px), (max-width: 460px) {
+    .switch:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  }
+  @media (max-width: 900px) {
+    .showcase { column-gap: 4%; grid-template-columns: 51% 1fr; }
+    .demo :global(image-inspector:not([data-expanded]) .iv-stage) { aspect-ratio: 1.42; }
+  }
+  @media (max-width: 740px) {
+    .showcase { display: flex; flex-direction: column; gap: 18px; }
+    .switch:not([hidden]) { align-self: start; margin-bottom: 0; }
+    .demo { width: 100%; }
+    .demo :global(image-inspector:not([data-expanded]) .iv-stage) { aspect-ratio: 1.6; }
+    .demo :global(image-inspector:not([data-expanded]) .iv-controls) { padding: 9px; }
+    h2 { font-size: clamp(22px,5.5vw,27px); }
+    p { margin-top: 9px; font-size: 15px; }
+    .copy a { margin-top: 16px; }
+  }
+</style>

@@ -1,0 +1,231 @@
+---
+import type { VideoOptions } from './video';
+
+interface Props extends VideoOptions {
+  src: string;
+  poster?: string;
+  comparison?: {
+    after: string;
+    afterPoster?: string;
+    beforeLabel: string;
+    afterLabel: string;
+    position: number;
+  };
+}
+
+const {
+  src, poster, comparison, caption, aspectRatio, preload = 'none',
+  autoplay = false, muted = false, loop = false,
+} = Astro.props;
+const split = Math.min(100, Math.max(0, comparison?.position ?? 50));
+---
+
+<figure class="video-demo">
+  <project-video
+    role="group"
+    aria-label={caption ?? (comparison ? '视频对比' : '项目演示')}
+    data-pagefind-ignore
+    data-autoplay={autoplay || undefined}
+    data-loop={loop || undefined}
+    style={`--split: ${split}%;${aspectRatio ? ` --ratio: ${aspectRatio};` : ''}`}
+  >
+    <div class="screen">
+      <video
+        src={src} poster={poster} preload={preload}
+        controls playsinline muted={muted || autoplay}
+        aria-label={comparison?.beforeLabel ?? caption ?? '项目演示'}
+      ></video>
+      {comparison ? (
+        <>
+          <video
+            src={comparison.after} poster={comparison.afterPoster} preload={preload}
+            controls playsinline muted aria-label={comparison.afterLabel}
+          ></video>
+          <div class="split">
+            <span>{comparison.beforeLabel}</span>
+            <span>{comparison.afterLabel}</span>
+            <input type="range" min="0" max="100" value={split} aria-label="视频对比分界线" />
+            <div class="divider">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 8-4 4 4 4m6-8 4 4-4 4" />
+              </svg>
+            </div>
+          </div>
+        </>
+      ) : (
+        <button class="cover" type="button" aria-label="播放" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" /></svg>
+        </button>
+      )}
+      <span class="notice" role="status"></span>
+    </div>
+    <div class="controls">
+      <button type="button" class="play" aria-label="播放">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="off" d="M7 4v16l13-8z" fill="currentColor" />
+          <path class="on" d="M8 5v14m8-14v14" stroke-width="4" />
+        </svg>
+      </button>
+      <span class="time">0:00</span>
+      <input class="timeline" aria-label="播放进度" type="range" min="0" max="1" step="0.01" value="0" disabled />
+      <button type="button" class="mute" aria-label="静音">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3z" />
+          <path class="off" d="M16 9q3 3 0 6m3-9q6 6 0 12" />
+          <path class="on" d="m16 10 5 5m0-5-5 5" />
+        </svg>
+      </button>
+      <select aria-label="播放速度">
+        {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 2].map(rate =>
+          <option value={rate} selected={rate === 1}>{rate}×</option>
+        )}
+      </select>
+      <button type="button" class="expand" aria-label="全屏">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+          <path class="on" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5" />
+        </svg>
+      </button>
+    </div>
+  </project-video>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  import './video';
+</script>
+
+<style>
+  .video-demo { margin: 2rem 0; }
+  figcaption { text-align: center; font-size: .9rem; color: var(--muted); margin-top: .65rem; }
+  project-video {
+    display: block;
+    overflow: hidden;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+  }
+  video { display: block; width: 100%; }
+  .controls, .cover, .split { display: none; }
+  .screen { position: relative; background: #171715; color: white; }
+  [data-ready] .screen { aspect-ratio: var(--ratio, 16 / 9); }
+  [data-ready] video, [data-ready] .cover, [data-ready] .split {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    margin: 0;
+    max-height: none;
+    border-radius: 0;
+  }
+  [data-ready] video + video { clip-path: inset(0 0 0 var(--split)); }
+  .split span, .notice {
+    position: absolute;
+    top: .75rem;
+    background: rgb(0 0 0 / 64%);
+    padding: .2rem .55rem;
+    border-radius: .3rem;
+    font-size: .8rem;
+    pointer-events: none;
+  }
+  .split span:first-child { left: .75rem; }
+  .split span:nth-child(2) { right: .75rem; }
+  .notice { top: auto; bottom: .75rem; left: 50%; transform: translateX(-50%); }
+  .notice:empty { display: none; }
+  .split input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--split);
+    width: 2px;
+    transform: translateX(-50%);
+    background: white;
+    pointer-events: none;
+    box-shadow: 0 0 5px #0006;
+  }
+  svg {
+    display: block;
+    width: 1.2rem;
+    height: 1.2rem;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    fill: none;
+  }
+  .divider svg, .cover svg {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 50%;
+    box-shadow: 0 1px 6px #0003;
+  }
+  .divider svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .split input:focus-visible + .divider svg { outline: 3px solid var(--accent); }
+  button, select {
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    border: 0;
+    cursor: pointer;
+    padding: 0;
+  }
+  button { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+  select { min-height: 44px; }
+  option { background: var(--paper); }
+  .cover svg { width: 3rem; height: 3rem; padding: .7rem; }
+  .controls :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cover[data-active] svg { opacity: 0; }
+  [data-ready] .controls {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    padding: .2rem .4rem;
+    font-size: .83rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .controls button:hover { color: var(--accent); }
+  button[data-active] .off, button:not([data-active]) .on { display: none; }
+  .timeline {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    margin: 0 0 0 .35rem;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  project-video:is(:fullscreen, [data-expanded]) {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    border: 0;
+    border-radius: 0;
+  }
+  project-video:is(:fullscreen, [data-expanded]) .screen { flex: 1; aspect-ratio: auto; }
+  @media (max-width: 30rem) {
+    [data-ready] .controls { gap: 0; padding: 0 .25rem; flex-wrap: wrap; }
+    .timeline { order: -1; flex: 1 1 calc(100% - 1rem); margin: 0 .5rem; height: 32px; }
+    .time { margin-right: auto; }
+  }
+</style>

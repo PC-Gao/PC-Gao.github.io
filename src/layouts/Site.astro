@@ -1,0 +1,119 @@
+---
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import Search from '../components/Search.astro';
+
+interface Props { title?: string; section?: string; homePreset?: string }
+const { title, section, homePreset } = Astro.props;
+const studio = import.meta.env.PUBLIC_STUDIO && (section === '按钮实验室' || section === '项目演示');
+const portfolio = !studio;
+const links = [
+  ['Projects', '/projects.html'], ['Writing', '/writing.html'],
+  ['Mabinogi', '/notes/index.html'], ['About', '/about.html'],
+];
+if (studio) links.push(['按钮实验室', '/buttons.html']);
+const labels: Record<string, string> = { Projects: '项目', Writing: '文章' };
+---
+<!doctype html>
+<html lang="zh-CN" data-studio={studio || undefined} data-portfolio={portfolio || undefined}
+  data-layout={homePreset?.[0]} data-scene={homePreset?.[1]}
+  data-action={homePreset?.[2]} data-frame={homePreset?.[3]}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? title + ' · PC Gao' : 'PC Gao — 图像处理与工程实践'}</title>
+    <meta name="description" content={title || 'PC Gao 的个人项目、图像处理实验、技术分享与闲谈。'} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="/prism.svg" type="image/svg+xml" />
+    <script is:inline>
+      const root = document.documentElement;
+      try {
+        const portfolio = root.hasAttribute('data-portfolio');
+        const preference = localStorage.getItem(portfolio ? 'pc-portfolio-theme' : 'pc-theme');
+        const dark = preference ? preference === 'dark' : !portfolio && (root.hasAttribute('data-studio') || matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) root.dataset.theme = 'dark';
+      } catch {}
+
+      // Only pair headers at the top: never fly a scrolled-out nav across an article.
+      function captureNav(event) {
+        if (event.viewTransition) root.classList.toggle('pair-nav', scrollY === 0);
+      }
+      addEventListener('pageswap', captureNav);
+      addEventListener('pagereveal', event => {
+        captureNav(event);
+        const activation = window.navigation?.activation;
+        if (activation?.from && activation.entry.index < activation.from.index) {
+          event.viewTransition?.types?.add('back');
+        }
+      });
+      if (!('onpagereveal' in window) && document.referrer.startsWith(location.origin + '/')) {
+        root.classList.add('page-enter');
+      }
+    </script>
+    <slot name="head" />
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">跳转到正文</a>
+    <header class="wrap mast">
+      <a class="brand" href="/"><img src="/prism.svg" width="38" height="38" alt="" />PC Gao</a>
+      <nav id="nav" aria-label="主导航">
+        {links.map(([name, href]) => (
+          <a href={href} aria-current={section === name ? 'location' : undefined}>{portfolio ? labels[name] ?? name : name}</a>
+        ))}
+      </nav>
+      <div class="utilities">
+        <button type="button" class="icon" id="search" aria-label="搜索" title="搜索 (Ctrl + K)"><Icon name="search" size={21} /></button>
+        <button type="button" class="icon" id="theme" aria-label="切换深浅色" title="切换深浅色">
+          <Icon name="moon" size={20} /><Icon name="sun" size={21} />
+        </button>
+        <a class="github" href="https://github.com/PC-Gao" target="_blank" rel="noopener">GitHub <Icon name="external" size={15} /></a>
+        <button type="button" class="icon" id="menu" aria-label="展开或收起导航" aria-expanded="false" aria-controls="nav">
+          <Icon name="menu" size={22} /><Icon name="close" size={22} />
+        </button>
+      </div>
+    </header>
+    <main id="main" class="wrap"><slot /></main>
+    <footer class="wrap">
+      <span>© {new Date().getFullYear()} PC Gao</span>
+      <a href="/archive.html">内容归档</a>
+      <a href="https://github.com/PC-Gao" target="_blank" rel="noopener">GitHub <Icon name="external" size={14} /></a>
+      <a href="#top" aria-label="回到顶部"><Icon name="up" /></a>
+    </footer>
+    <Search />
+    <script>
+      const menu = document.querySelector<HTMLButtonElement>('#menu')!;
+      const nav = document.querySelector<HTMLElement>('#nav')!;
+      function openMenu(show: boolean) {
+        menu.setAttribute('aria-expanded', String(show));
+        nav.classList.toggle('open', show);
+      }
+      menu.onclick = event => {
+        const opening = !nav.classList.contains('open');
+        openMenu(opening);
+        if (opening && !event.detail) nav.querySelector('a')?.focus();
+      };
+      matchMedia('(max-width: 800px)').addEventListener('change', () => openMenu(false));
+      document.addEventListener('click', event => {
+        if (!(event.target as Element).closest('#menu')) openMenu(false);
+      });
+      document.addEventListener('focusin', event => {
+        if (!(event.target as Element).closest('#menu, #nav')) openMenu(false);
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && nav.classList.contains('open')) {
+          openMenu(false);
+          menu.focus();
+        }
+      });
+      document.querySelector<HTMLButtonElement>('#theme')!.onclick = () => {
+        const root = document.documentElement;
+        const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = theme;
+        try { localStorage.setItem(root.hasAttribute('data-portfolio') ? 'pc-portfolio-theme' : 'pc-theme', theme); } catch {}
+        document.querySelector<HTMLIFrameElement>('.giscus-frame')?.contentWindow?.postMessage(
+          { giscus: { setConfig: { theme } } }, 'https://giscus.app'
+        );
+      };
+    </script>
+  </body>
+</html>

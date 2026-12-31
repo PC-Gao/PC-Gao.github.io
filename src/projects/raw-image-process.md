@@ -1,26 +1,8 @@
-# Raw Image Process
+# Raw Image Process（Python）
 
-## 项目概览
+早期用 Python 写的 RAW 图像处理与实验工具仓库，用来测试 16 位无文件头 RAW 的读取、窗宽窗位显示以及常见滤波、去噪、增强和锐化算子。
 
-这个仓库围绕 RAW 格式图像后处理展开，更像一个持续整理中的方法与实验入口，而不是已经完全封装好的独立工具项目。
+这套工具后来与自研 16 位 C++ 图像算法库一起重写成了 WinUI 3 桌面版，并补充了双窗同步对比、一键处理方案与 NIfTI / VTK 三维重建功能，新版记录见 [Raw Image Process（WinUI 3）](../blog/algorithm-testing-tools.mdx)。
 
-目前能明确看出的方向是：围绕 RAW 图像处理流程，把后续值得长期积累的内容集中到一个仓库里，方便后面持续补实验、补说明、补结果。
-
-## 可以继续展开的内容
-
-- Bayer 到 RGB 的处理流程
-- 白平衡、去噪、锐化等经典步骤
-- 不同参数和不同数据上的效果对比
-- 处理链路中的中间结果可视化
-
-如果后续仓库里补上流程图、示例图和实验结果，这一页就可以进一步整理成更完整的图像处理文档。
-
-## 技术栈
-
-- Python
-- Image Processing
-- RAW
-
-## 链接
-
-- GitHub: <https://github.com/PC-Gao/Raw-image-process>
+- 技术栈：Python · Image Processing · 16-bit RAW
+- GitHub：<https://github.com/PC-Gao/Raw-image-process>

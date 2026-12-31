@@ -1,0 +1,43 @@
+---
+import ImageFrame, { type ViewerImage } from './ImageFrame.astro';
+import { publicImageSizes } from './public-image-sizes';
+
+interface Props {
+  images: ViewerImage[];
+  zoom?: 2 | 4 | 8;
+  caption?: string;
+  points?: { label: string; x: number; y: number }[];
+}
+const { images, zoom = 4, caption, points = [] } = Astro.props;
+const sizes = await publicImageSizes(images.map(image => image.src));
+const [source] = sizes;
+const targets = points.map(({ label, x, y }) => {
+  if (!source?.width || !source.height || x < 0 || y < 0 || x >= source.width || y >= source.height) {
+    throw new Error('Invalid detail location: ' + label);
+  }
+  return { label, detail: [(x + 0.5) / source.width, (y + 0.5) / source.height, zoom].join(',') };
+});
+---
+
+<ImageFrame mode="sync" label="同步局部放大" caption={caption} zoom={zoom}>
+  <div slot="controls" class="iv-models">
+    {targets.length ? <><span>定位</span>
+      {targets.map(({ label, detail }) => <button type="button" data-detail={detail}>{label}</button>)}
+    </> : '同步局部放大'}
+  </div>
+  {images.map(({ name, src, alt }, i) => (
+    <div class="iv-column">
+      <span>{name}</span>
+      <div class="iv-overview">
+        <img src={src} {...sizes[i]} alt={alt ?? name} loading="lazy" decoding="async" draggable="false" />
+      </div>
+      <div class="iv-detail" aria-hidden="true">
+        <img src={src} {...sizes[i]} alt="" loading="lazy" decoding="async" draggable="false" />
+      </div>
+    </div>
+  ))}
+</ImageFrame>
+<style>
+  .iv-models span { margin-right: 6px; }
+  .iv-models button { border: 1px solid var(--line); background: var(--paper); }
+</style>

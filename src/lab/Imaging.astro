@@ -1,0 +1,80 @@
+---
+import Site from '../layouts/Site.astro';
+import ImageCompare from '../components/media/ImageCompare.astro';
+import Icon from '../components/Icon.astro';
+import { studies } from './studies';
+---
+<Site title="从二维分割到三维重建" section="Writing">
+  <article data-pagefind-body>
+    <header>
+      <a href="/writing.html">Writing / 工作项目</a>
+      <h1>从二维分割到三维重建</h1>
+      <p>检查牙齿分割结果时，我会先看整体排列，再沿着相邻牙齿的边界逐一对照。这里选了十组样本，去掉底图，单独保留分区和三维渲染。</p>
+      <p class="hint">左右拖动分隔线，对比左侧的参考标注与右侧的推理结果。颜色用来区分区域，不表示准确率。</p>
+    </header>
+    {studies.map(({id, title, kind, text, samples}) => (
+      <section id={id}>
+        <div class="text">
+          <code>{kind}</code>
+          <h2>{title}</h2>
+          <p>{text}</p>
+          {id === 'volume' && <a class="turn" href="/tech.html">旋转查看点云 <Icon name="arrow" size={16}/></a>}
+        </div>
+        <div class="compare">
+          <div role="group" aria-label={'切换样本：' + title} class="picker">
+            {samples.map(([,name],i) => <button aria-pressed={i === 0}>{name}</button>)}
+          </div>
+          {samples.map(([key,name],i) => (
+            <div hidden={i !== 0} class="pair" aria-label={name} role="group">
+              <ImageCompare before={'/samples/' + key + '-label.png'} after={'/samples/' + key + '-result.png'}
+                beforeLabel="参考标注" afterLabel="推理结果" />
+            </div>
+          ))}
+        </div>
+      </section>
+    ))}
+    <div class="end"><a href="/projects.html" class="turn">更多项目 <Icon name="arrow" size={16}/></a></div>
+  </article>
+</Site>
+<script>
+  for (const group of document.querySelectorAll('.compare')) {
+    const buttons = group.querySelectorAll('.picker button');
+    const pairs = group.querySelectorAll<HTMLElement>('.pair');
+    buttons.forEach((button,i) => button.addEventListener('click', () => {
+      buttons.forEach((tab,index) => {
+        tab.setAttribute('aria-pressed', String(i === index));
+        pairs[index].hidden = i !== index;
+      });
+    }));
+  }
+</script>
+<style>
+  header { margin: 58px 0 48px; max-width: 770px; }
+  a, code { color: var(--accent); font-size: 15px; }
+  h1 { margin: 18px 0; font-size: clamp(28px,4.3vw,57px); letter-spacing: -.015em; }
+  p { font-size: 17px; line-height: 1.95; margin-top: 14px; color: var(--muted); }
+  .hint { color: var(--ink); font-size: 15px; }
+  section { display: grid; grid-template-columns: 30% 64%; justify-content: space-between; padding: clamp(30px,4vw,58px) 0; border-top: 1px solid var(--line); }
+  h2 { font-size: clamp(22px,2.1vw,29px); margin: 10px 0 20px; letter-spacing: -.025em; }
+  .turn { display: inline-flex; gap: 10px; align-items: center; margin-top: 20px; }
+  .picker { display: flex; gap: 6px; flex-wrap: wrap; }
+  .picker button { color: var(--muted); border: 1px solid var(--line); border-radius: 6px; font-size: 14px; padding: 6px 12px; }
+  .picker button:hover { color: var(--ink); }
+  .picker button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  .pair :global(figure.image-viewer) { margin: 14px 0 0; }
+  .pair :global(image-inspector[data-ready] .iv-stage) { background: radial-gradient(ellipse at center,#192a41,#0b121e); }
+  .pair :global(image-inspector[data-ready]:not([data-expanded]) .iv-stage > img) { height: clamp(260px,32vw,480px); }
+  /* Transparent masks must never bleed into the other half of the comparison. */
+  .pair :global(image-inspector[data-ready] .iv-stage > img:first-child) { clip-path: inset(0 calc(100% - var(--iv-value)) 0 0); }
+  .end { text-align: center; margin: 22px 0 56px; }
+  @media (max-width: 820px) {
+    header { margin: 36px 0; }
+    section { grid-template-columns: 100%; gap: 20px; }
+    .picker button { font-size: 13px; padding: 7px 9px; }
+    h2 { margin-bottom: 12px; }
+    p { font-size: 16px; }
+  }
+  @media (max-width: 420px) {
+    .picker button { flex: auto; padding-inline: 4px; }
+  }
+</style>

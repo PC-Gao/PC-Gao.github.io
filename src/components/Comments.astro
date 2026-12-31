@@ -1,0 +1,44 @@
+---
+interface Props { id: string }
+const { id } = Astro.props;
+const term = id === 'about' ? 'index' : ('/' + id + '.html').replace(/\/index\.html$/, '/');
+---
+<section id="comments" aria-label="文章评论">
+  <button type="button" class="button secondary" data-term={term}>查看评论</button>
+</section>
+<script>
+  const comments = document.querySelector<HTMLElement>('#comments')!;
+  const button = comments.querySelector('button')!;
+  function loadComments() {
+    button.disabled = true;
+    button.textContent = '正在加载评论…';
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    Object.assign(script.dataset, {
+      repo: 'PC-Gao/PC-Gao.github.io',
+      repoId: 'R_kgDOO4K2sA',
+      category: 'Announcements',
+      categoryId: 'DIC_kwDOO4K2sM4CrMpk',
+      mapping: 'specific',
+      term: button.dataset.term,
+      strict: '0',
+      reactionsEnabled: '1',
+      emitMetadata: '0',
+      inputPosition: 'top',
+      lang: 'zh-CN',
+      theme: document.documentElement.dataset.theme || 'light',
+    });
+    script.onload = () => button.remove();
+    script.onerror = () => {
+      button.disabled = false;
+      button.textContent = '评论加载失败，点击重试';
+      script.remove();
+    };
+    comments.append(script);
+  }
+  button.onclick = loadComments;
+  if (location.hash === '#comments' || new URLSearchParams(location.search).has('giscus')) loadComments();
+</script>
+<style>#comments { border-top: 1px solid var(--line); padding-top: 28px; margin-top: 48px; }</style>

@@ -1,0 +1,93 @@
+---
+import type { MarkdownInstance } from 'astro';
+import 'katex/dist/katex.min.css';
+import '../styles/article.css';
+import Site from '../layouts/Site.astro';
+import Comments from '../components/Comments.astro';
+import Icon from '../components/Icon.astro';
+import { posts, projects, recentProjects, studies, writing } from '../lib/posts';
+import ProjectArt from '../components/ProjectArt.astro';
+
+interface Props { id: string }
+const post = posts.find(item => item.id === Astro.props.id)!;
+const files = import.meta.glob<MarkdownInstance<Record<string, unknown>>>([
+  '../{blog,projects,notes,maintenance}/**/*.{md,mdx}',
+  '../{about,archive,site-migration-log}.md',
+]);
+const { Content, getHeadings } = await files[post.file]();
+const toc = getHeadings().filter(h => h.depth === 2 || h.depth === 3);
+const project = projects.some(item => item.id === post.id);
+const recentIndex = recentProjects.findIndex(item => item.id === post.id);
+const next = recentIndex < 0 ? undefined : recentProjects[(recentIndex + 1) % recentProjects.length];
+const study = studies.find(item => item.id === post.id);
+const parentArticle = writing.find(item => item.id === study?.parent || item.children.some(child => child.id === post.id));
+const group = parentArticle ?? writing.find(item => item.id === post.id);
+const [section, parent, label] = project ? ['Projects', '/projects.html', '全部项目']
+  : post.id.startsWith('blog/') ? ['Writing', '/writing.html', '全部文章']
+  : post.id.startsWith('notes/') ? ['Mabinogi', '/', 'PC Gao']
+  : post.id === 'about' ? ['About', '/', 'PC Gao']
+  : post.id === 'archive' ? ['Archive', '/', 'PC Gao']
+  : ['Archive', '/archive.html', '内容归档'];
+const wide = !toc.length && post.id.startsWith('blog/cr-dr-');
+const series = parentArticle ? [parentArticle, ...parentArticle.children] : [];
+const peers = study ? studies.filter(item => item.parent === study.parent).map(item => item.id) : [];
+const related = Array.from(
+  new Map([...series, ...posts.filter(item => peers.includes(item.id))].map(item => [item.id, item])).values()
+).filter(item => item.id !== post.id);
+---
+<Site title={post.title} section={section}>
+  <div class="reading-progress" aria-hidden="true"></div>
+  <div class:list={['reader', { wide, 'with-toc': toc.length > 0 }]}>
+    <div class="trail">
+      <a href={parent} class="back"><Icon name="arrow" size={16} />{label}</a>
+      {group && <a class="back" href={'/writing.html#' + group.category}>{group.category}</a>}
+      {parentArticle && <a class="back series-back" href={parentArticle.url}>{parentArticle.title}</a>}
+    </div>
+    {toc.length > 0 && (
+      <aside aria-label="页内目录">
+        <details>
+          <summary>本页目录 <Icon name="down" size={15} /></summary>
+          <div class="chapters">
+            {toc.map(h => <a class:list={{sub: h.depth === 3}} href={'#' + h.slug}>{h.text}</a>)}
+          </div>
+        </details>
+      </aside>
+    )}
+    <div>
+      <article class="prose" data-pagefind-body><Content /></article>
+      {related.length > 0 && (
+        <section class="related">
+          <h2>{parentArticle ? '同系列文章' : '其他影像实测'}</h2>
+          {related.map(item => <a href={item.url}>{item.title}<Icon name="arrow" size={18} /></a>)}
+        </section>
+      )}
+      {next && !related.length && (
+        <a href={next.url} class="next-project">
+          <ProjectArt cover={next.cover} />
+          <div><span>下一个项目</span><b>{next.title}</b></div>
+          <Icon name="arrow" size={23} />
+        </a>
+      )}
+      <Comments id={post.id} />
+    </div>
+  </div>
+  <dialog id="zoom" aria-label="图片大图">
+    <button type="button" class="icon" aria-label="关闭"><Icon name="close" /></button>
+    <img alt="" />
+    <p></p>
+  </dialog>
+  <script>
+    import '../lib/reader';
+  </script>
+</Site>
+<style>
+  .related { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .related h2 { font-size: 14px; font-weight: 400; color: var(--muted); margin-bottom: 12px; }
+  .related a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; font-size: clamp(16px,1.5vw,20px); }
+  .related a:hover { color: var(--accent); }
+  .related :global(svg) { flex-shrink: 0; }
+  .next-project { display: grid; grid-template-columns: clamp(76px, 14vw, 126px) 1fr auto; align-items: center; gap: clamp(12px, 2vw, 24px); padding-top: 32px; margin-top: 48px; border-top: 1px solid var(--line); }
+  .next-project span { font-size: 14px; color: var(--muted); }
+  .next-project b { display: block; margin-top: 6px; font: 600 clamp(18px, 2.5vw, 25px)/1.2 var(--display); letter-spacing: -.02em; }
+  .next-project:hover { color: var(--accent); }
+</style>

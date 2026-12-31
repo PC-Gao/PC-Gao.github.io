@@ -5,7 +5,7 @@
 # Tech Notes（技术笔记）
 
 - [Guides（技术分享）](blog/index.md)
-  - [AI Studio](blog/ai-studio.md)
+  - [AI Studio](blog/ai-studio.mdx)
     - [Feature Overview（功能介绍）](blog/image-demo-playground.md)
     - [Software Architecture（软件架构）](blog/ai-studio-architecture.md)
   - [CR/DR 牙齿分割阶段记录](blog/cr-dr-segmentation-log.md)
@@ -13,12 +13,11 @@
     - [第三版算法分辨率效果比较](blog/cr-dr-resolution-compare-v3.md)
   - [video-STT：本地视频字幕转录工作台](blog/video-stt.md)
   - [Stock Tech Analysis](blog/stock-tech-analysis.md)
-  - [PPOCRv5-ncnn 移动端速度测试](blog/ppocrv5-ncnn-mobile-test.md)
-  - [DeamNet ncnn Windows](projects/deamnet-ncnn-windows.md)
+  - [用 PP-OCRv5 识别数字验证码](blog/ppocrv5-ncnn-mobile-test.mdx)
+  - [DeamNet ncnn Windows](projects/deamnet-ncnn-windows.mdx)
   - [Raw Image Process](projects/raw-image-process.md)
   - [DruNet ncnn Windows](projects/drunet-ncnn-windows.md)
   - [Low Light Image Enhancement](projects/low-light-image-enhancement.md)
-- [Thoughts（技术杂谈）](blog/tech-rambles.md)
 
 # Mabinogi
 

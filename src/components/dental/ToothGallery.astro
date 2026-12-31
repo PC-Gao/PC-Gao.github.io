@@ -1,0 +1,84 @@
+---
+interface ToothCard {
+  id: string;
+  src: string;
+  title: string;
+  meta: string;
+  pred: string;
+  status?: string;
+}
+interface Props {
+  items: ToothCard[];
+  columns?: 3 | 4 | 5;
+  caption?: string;
+}
+const { items, columns = 4, caption } = Astro.props;
+---
+<figure class="tooth-gallery" style={`--cols:${columns}`}>
+  <div class="grid">
+    {items.map(item => (
+      <div class:list={['card', item.status ?? 'info']}>
+        <div class="thumb">
+          <img src={item.src} alt={`${item.id} ${item.title}`} width="256" height="256" loading="lazy" decoding="async" />
+        </div>
+        <div class="body">
+          <div class="top">
+            <strong>{item.title}</strong>
+            {item.status && item.status !== 'info' && (
+              <span class="badge">{item.status === 'ok' ? '一致' : '不一致'}</span>
+            )}
+          </div>
+          <div class="meta">{item.meta}</div>
+          <div class="pred">{item.pred}</div>
+        </div>
+      </div>
+    ))}
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .tooth-gallery { margin: 1.6rem 0; font-variant-numeric: tabular-nums; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+    gap: 12px;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .thumb {
+    aspect-ratio: 1;
+    background: #141920;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .body { padding: 9px 10px 10px; font-size: 12.5px; line-height: 1.48; display: flex; flex-direction: column; gap: 3px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .top strong { font-size: 13px; color: var(--ink); font-weight: 600; }
+  .badge {
+    font-size: 11px; padding: 1px 6px; border-radius: 99px; flex: none;
+    background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
+  }
+  .card.miss .badge { background: rgba(215, 76, 62, 0.14); color: #c74234; }
+  :global([data-theme="dark"]) .card.miss .badge { color: #ff8f85; }
+  .card.miss { border-color: rgba(215, 76, 62, 0.35); }
+  .meta { color: var(--muted); }
+  .pred { color: var(--ink); }
+  figcaption { margin-top: 10px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  @media (max-width: 900px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+</style>

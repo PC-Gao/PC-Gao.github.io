@@ -1,0 +1,200 @@
+---
+import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
+import FxButton from '../components/lab/FxButton.astro';
+import { groups, effects } from '../components/lab/effects';
+---
+<Site title="按钮实验室" section="按钮实验室">
+  <header class="intro">
+    <h1>按钮实验室 <small>{effects.length} 款</small></h1>
+    <p>悬停看动效，点击试用。星标收藏后可复制偏好。</p>
+  </header>
+  <div class="bar">
+    <div class="selection">
+      <span>当前 <b id="choice"></b></span>
+      <div class="actions">
+        <button id="play" aria-label="播放本屏所有按钮动效" title="播放本屏所有按钮动效">
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2 14 8 4 14Z" fill="currentColor"/></svg>
+          <span>播放本屏</span>
+        </button>
+        <button id="copy">复制偏好</button>
+        <a id="use" href="/tech.html">在演示页预览 <Icon name="external" size={16}/></a>
+      </div>
+    </div>
+    <div class="filters" role="group" aria-label="筛选按钮">
+      <button data-filter="all" aria-pressed="true">全部</button>
+      {groups.map(([id, title]) => <button data-filter={id} aria-pressed="false">{title}</button>)}
+      <button data-filter="stars" aria-pressed="false">已收藏 <span id="count">0</span></button>
+    </div>
+    <textarea hidden readonly id="manual" aria-label="手动复制偏好"></textarea>
+    <output aria-live="polite" id="status"></output>
+  </div>
+  <div class="samples">
+    {effects.map(({id, name, group}) => (
+      <section data-sample={id} data-group={group}>
+        <header>
+          <h2><code>{id}</code>{name}</h2>
+          <button class="star" aria-pressed="false" aria-label={'收藏 ' + id + ' ' + name} title="收藏或取消收藏">
+            <svg height="19" width="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+              <path d="m12 2.6 2.99 6.05 6.68.98-4.83 4.7 1.14 6.66L12 17.84l-5.98 3.15 1.14-6.66-4.83-4.7 6.68-.98z"/>
+            </svg>
+          </button>
+        </header>
+        <div class="demo"><FxButton id={id} /></div>
+      </section>
+    ))}
+  </div>
+  <p id="empty" hidden>还没有收藏。点「全部」，再点喜欢的按钮右上角的星标。</p>
+</Site>
+<script>
+  import { preferences, save, effects } from '../components/lab/effects';
+  let state = preferences();
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-sample]'));
+  const filters = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const notice = document.querySelector<HTMLOutputElement>('#status')!;
+  const manual = document.querySelector<HTMLTextAreaElement>('#manual')!;
+  const label = (id: string) => id + ' ' + effects.find(e => e.id === id)!.name;
+  let filter = 'all';
+  let timer: number;
+  const resets = new WeakMap<HTMLButtonElement,number>();
+  function play(button: HTMLButtonElement) {
+    clearTimeout(resets.get(button));
+    button.classList.add('is-playing');
+    for (const animation of button.getAnimations({subtree: true})) {
+      if (animation instanceof CSSAnimation) animation.currentTime = 0;
+    }
+    resets.set(button, window.setTimeout(() => button.classList.remove('is-playing'), 1300));
+  }
+  document.querySelector<HTMLButtonElement>('#play')!.onclick = () => {
+    const top = document.querySelector('.bar')!.getBoundingClientRect().bottom;
+    for (const card of cards) {
+      const button = card.querySelector<HTMLButtonElement>('.fx')!;
+      const rect = button.getBoundingClientRect();
+      if (!card.hidden && rect.bottom > top && rect.top < innerHeight) play(button);
+    }
+  };
+  function status(text: string) {
+    notice.textContent = text;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => notice.textContent = '', 2600);
+  }
+  function update(persist = false) {
+    const saved = !persist || save(state);
+    if (!saved) status('浏览器未允许本地保存，请复制偏好。');
+    manual.hidden = true;
+    document.querySelector('#choice')!.textContent = label(state.active);
+    document.querySelector('#count')!.textContent = String(state.stars.size);
+    document.querySelector<HTMLAnchorElement>('#use')!.href = saved ? '/tech.html' : '/tech.html?fx=' + state.active;
+    document.querySelector<HTMLElement>('#empty')!.hidden = filter !== 'stars' || state.stars.size > 0;
+    filters.forEach(el => el.setAttribute('aria-pressed', String(el.dataset.filter === filter)));
+    for (const card of cards) {
+      const id = card.dataset.sample!;
+      const starred = state.stars.has(id);
+      card.hidden = filter === 'stars' ? !starred : filter !== 'all' && filter !== card.dataset.group;
+      card.querySelector('.star')!.setAttribute('aria-pressed', String(starred));
+      card.querySelector('.fx')!.setAttribute('aria-pressed', String(state.active === id));
+    }
+  }
+  filters.forEach(el => el.onclick = () => {
+    filter = el.dataset.filter!;
+    const bar = document.querySelector<HTMLElement>('.bar')!;
+    if (bar.getBoundingClientRect().top <= 0) window.scrollTo({top: bar.offsetTop, behavior: 'instant'});
+    update();
+  });
+  for (const card of cards) {
+    const id = card.dataset.sample!;
+    card.querySelector<HTMLButtonElement>('.star')!.onclick = () => {
+      if (state.stars.has(id)) state.stars.delete(id);
+      else state.stars.add(id);
+      update(true);
+    };
+    const button = card.querySelector<HTMLButtonElement>('.fx')!;
+    button.setAttribute('aria-label', '试用 ' + label(id));
+    button.onclick = () => {
+      play(button);
+      state.active = id;
+      update(true);
+    };
+  }
+  document.querySelector<HTMLButtonElement>('#copy')!.onclick = async () => {
+    const text = '博客主按钮：' + label(state.active) +
+      (state.stars.size ? '。收藏：' + [...state.stars].map(label).join('、') : '') +
+      '。配色：' + (document.documentElement.dataset.theme === 'dark' ? '深色' : '浅色') + '。';
+    try {
+      await navigator.clipboard.writeText(text);
+      status('偏好已复制，可以粘贴到对话里了。');
+    } catch {
+      manual.hidden = false;
+      manual.value = text;
+      manual.select();
+      status('请手动复制选中文本。');
+    }
+  };
+  update();
+  window.addEventListener('pageshow', () => { state = preferences(); update(); });
+  window.addEventListener('storage', () => { state = preferences(); update(); });
+</script>
+<style>
+  .intro { padding: 52px 0 23px; }
+  h1 { display: flex; align-items: baseline; gap: 16px; font-size: clamp(31px, 4vw, 52px); letter-spacing: -.015em; }
+  small { font-size: 16px; letter-spacing: 0; color: var(--accent); }
+  p { margin-top: 14px; color: var(--muted); }
+  .bar { position: sticky; top: 0; z-index: 3; background: var(--paper); padding-top: 14px; box-shadow: 0 7px 14px var(--paper); }
+  .selection, .actions, .actions a, .filters, section header { display: flex; align-items: center; }
+  .selection, section header { justify-content: space-between; }
+  .selection { font-size: 15px; color: var(--muted); }
+  b { color: var(--ink); font-weight: 600; margin-left: 5px; }
+  .actions { gap: 10px; color: var(--ink); }
+  .actions > * { border: 1px solid var(--line); padding: 8px 16px; border-radius: 7px; }
+  .actions button:hover { border-color: var(--accent); }
+  .actions a { gap: 8px; background: var(--ink); color: var(--paper); }
+  .actions a:hover { background: var(--accent); }
+  #play { display: flex; gap: 6px; align-items: center; }
+  #play svg { color: var(--accent); }
+  .filters { gap: clamp(15px, 2.4vw, 34px); font-size: 15px; color: var(--muted); overflow-x: auto; margin: 10px 0 22px; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+  .filters button { padding: 11px 0; white-space: nowrap; border-bottom: 2px solid transparent; }
+  .filters button:focus-visible { outline-offset: -3px; }
+  .filters button:hover, .filters [aria-pressed=true] { color: var(--accent); }
+  .filters [aria-pressed=true] { border-color: currentColor; }
+  #count { font: 13px var(--mono); }
+  #status:not(:empty) { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); border-radius: 8px; padding: 12px 20px; width: max-content; max-width: 90vw; }
+  textarea { width: 100%; }
+  .samples { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 19px; }
+  section { background: #101720; color: #e9f1ff; border-radius: 13px; border: 1px solid #263343; scroll-margin-top: 165px; }
+  section:has(:global(.fx[aria-pressed=true])) { border-color: #72c8ff; box-shadow: 0 0 0 1px #72c8ff, inset 0 0 30px #1d85ce14; }
+  section header { padding: 7px 8px 0 18px; }
+  h2 { color: #bfcbdb; font-size: 14px; font-weight: 500; }
+  code { color: #84c9fc; margin-right: 12px; font-size: 13px; }
+  .star { display: grid; place-items: center; width: 38px; height: 38px; color: #8d9eb5; }
+  .star[aria-pressed=true] svg { fill: #ffd27d; stroke: #ffd27d; }
+  .star:hover { color: #ffd27d; }
+  .demo { display: grid; place-items: center; height: 132px; padding-bottom: 30px; }
+  @media (max-width: 870px) {
+    .samples { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  }
+  @media (max-width: 600px) {
+    .intro { padding: 32px 0 12px; }
+    p { font-size: 14px; }
+    .filters { display: grid; grid-template-columns: repeat(4,1fr); gap: 0; font-size: 14px; margin: 6px 0 14px; }
+    .filters button { padding: 7px 0; }
+    .selection { font-size: 0; }
+    b { margin: 0; font-size: 13px; }
+    .actions { font-size: 13px; gap: 6px; }
+    .actions > * { padding: 7px 9px; gap: 3px; }
+    #play { min-height: 36px; }
+    #play span { display: none; }
+    section header { padding: 4px 2px 0 10px; }
+    .demo { height: 102px; padding-bottom: 17px; }
+    .samples { margin-inline: -2vw; gap: 9px; }
+    h2 { font-size: 13px; }
+    code { margin-right: 6px; }
+  }
+  @media (max-width: 420px) {
+    .demo { transform: scale(.87); }
+  }
+  @media (max-width: 359px) {
+    .samples { margin-inline: 0; grid-template-columns: 1fr; }
+    .demo { transform: none; }
+    .actions a :global(svg) { display: none; }
+  }
+</style>

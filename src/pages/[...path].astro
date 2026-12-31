@@ -1,0 +1,10 @@
+---
+import Article from '../layouts/Article.astro';
+import { posts } from '../lib/posts';
+
+export function getStaticPaths() {
+  return posts.filter(post => /\.mdx?$/.test(post.file) && !post.id.endsWith('/index'))
+    .map(post => ({ params: { path: post.id } }));
+}
+---
+<Article id={Astro.params.path!} />

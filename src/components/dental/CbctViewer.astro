@@ -1,0 +1,998 @@
+---
+interface Props {
+  src?: string;
+  title?: string;
+  fallbackRef?: string;
+  fallbackPred?: string;
+  caption?: string;
+}
+
+const {
+  src = '/media/dental/cbct/test-1-meshes.bin',
+  title = '测试图 1 · 三维逐牙对照',
+  fallbackRef = '/media/dental/cbct/test-1/label.png',
+  fallbackPred = '/media/dental/cbct/test-1/prediction.png',
+  caption = '交互模型基于测试图 1（410 × 410 × 264，体素间距 0.3 mm）逐牙提取表面网格生成，仅做轻量平滑与简化以便网页流畅浏览；量化指标按原始体素标签计算。',
+} = Astro.props;
+---
+
+<figure class="cbct-viewer">
+  <div class="cbct-card" data-cbct-viewer data-src={src} data-mode="gl" role="group" aria-label={title}>
+    <div class="cbct-head" data-pagefind-ignore>
+      <div class="cbct-title-group">
+        <strong>{title}</strong>
+        <span class="cbct-meta" data-meta>410 × 410 × 264 · 0.3 mm · 全牙 Dice 98.27% · 逐牙 98.18%</span>
+      </div>
+      <button type="button" class="cbct-expand" data-expand aria-label="全屏查看" title="全屏查看" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+          <path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="cbct-stage">
+      <canvas class="cbct-canvas" data-canvas tabindex="0" aria-label="可拖拽旋转的参考标注与模型预测三维牙齿模型，可用方向键旋转、加减键缩放、Home 键复位"></canvas>
+      <div class="cbct-static" data-static>
+        <img src={fallbackRef} alt="测试图 1 参考标注重建" loading="lazy" decoding="async" />
+        <img src={fallbackPred} alt="测试图 1 模型预测重建" loading="lazy" decoding="async" />
+      </div>
+      <div class="cbct-cap cbct-cap-left" data-pagefind-ignore>参考标注 <b data-left>29 颗</b></div>
+      <div class="cbct-cap cbct-cap-right" data-pagefind-ignore>模型预测 <b data-right>29 颗</b></div>
+      <div class="cbct-status" data-loading data-pagefind-ignore>滚动到此处自动加载三维模型…</div>
+    </div>
+
+    <div class="cbct-toolbar" data-pagefind-ignore>
+      <div class="cbct-group cbct-glonly" role="group" aria-label="视角与牙位快捷切换">
+        <button type="button" data-all aria-pressed="true">全部牙位</button>
+        <button type="button" data-focus-fdi="38" aria-pressed="false" title="聚焦查看右下水平阻生牙（FDI 38）">38 号阻生牙</button>
+        <span class="cbct-sep" aria-hidden="true"></span>
+        <button type="button" data-angle="front">正面</button>
+        <button type="button" data-angle="side">侧面</button>
+        <button type="button" data-angle="up">上方</button>
+        <button type="button" data-angle="below">下方</button>
+        <button type="button" data-reset>复位</button>
+      </div>
+      <div class="cbct-group cbct-glonly" role="group" aria-label="缩放">
+        <button type="button" data-zoom="out" aria-label="缩小" title="缩小">−</button>
+        <button type="button" data-zoom="in" aria-label="放大" title="放大">＋</button>
+      </div>
+      <span class="cbct-hint" data-hint>左右同步旋转 · 拖拽旋转，滚轮缩放，双击复位</span>
+    </div>
+
+    <div class="cbct-fdi-wrap cbct-glonly" data-pagefind-ignore>
+      <div class="cbct-fdi-head">
+        <span>点击 FDI 牙位隔离查看单颗牙（上排 18–28 / 下排 48–38）</span>
+        <span>格内为逐牙 Dice · 灰显表示该样本缺失</span>
+      </div>
+      <div class="cbct-fdi" data-fdi role="group" aria-label="按 FDI 编号选择牙齿"></div>
+    </div>
+
+    <div class="cbct-detail" data-detail data-pagefind-ignore>
+      支持拖拽观察颌骨内部埋伏牙根与咬合面形态；点击上方任意 FDI 牙位（如 38 号阻生智齿）可单独比对左右曲面。
+    </div>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  interface FdiMetric {
+    fdi: number;
+    refVoxels: number;
+    predVoxels: number;
+    interVoxels: number;
+    dice: number;
+    hex: string;
+  }
+
+  interface MeshHeader {
+    fdi: number;
+    hex: string;
+    vOff: number;
+    vLen: number;
+    nOff: number;
+    nLen: number;
+    tOff: number;
+    tLen: number;
+  }
+
+  interface BinaryMeta {
+    id: string;
+    dims: [number, number, number];
+    spacingMm: number;
+    metrics: {
+      foregroundDice: number;
+      macroFdiDice: number;
+      refCount: number;
+      predCount: number;
+    };
+    perFdi: FdiMetric[];
+    sides: {
+      ref: MeshHeader[];
+      pred: MeshHeader[];
+    };
+  }
+
+  interface GpuMesh {
+    fdi: number;
+    color: [number, number, number];
+    pts: Int16Array;
+    pBuf: WebGLBuffer;
+    nBuf: WebGLBuffer;
+    tBuf: WebGLBuffer;
+    count: number;
+  }
+
+  interface FitBounds {
+    center: [number, number, number];
+    bound: number;
+    dx: number;
+    dy: number;
+  }
+
+  const FDI_ORDER = [
+    18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28,
+    48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38,
+  ];
+
+  const ANGLES: Record<string, [number, number]> = {
+    front: [0, 0.015],
+    side: [1.41, 0.12],
+    up: [0, 1.49],
+    below: [0, -1.49],
+    reset: [0.49, 0.223],
+  };
+
+  function parseHexColor(hex: string): [number, number, number] {
+    const clean = hex.replace('#', '');
+    return [
+      parseInt(clean.slice(0, 2), 16) / 255,
+      parseInt(clean.slice(2, 4), 16) / 255,
+      parseInt(clean.slice(4, 6), 16) / 255,
+    ];
+  }
+
+  function formatPct(v: number): string {
+    return (v * 100).toFixed(2) + '%';
+  }
+
+  function formatNum(v: number): string {
+    return v.toLocaleString('en-US');
+  }
+
+  function mountCbctViewer(root: HTMLElement) {
+    if (root.dataset.mounted === 'true') return;
+    root.dataset.mounted = 'true';
+
+    const src = root.dataset.src;
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-canvas]');
+    const loadingEl = root.querySelector<HTMLElement>('[data-loading]');
+    const leftEl = root.querySelector<HTMLElement>('[data-left]');
+    const rightEl = root.querySelector<HTMLElement>('[data-right]');
+    const hintEl = root.querySelector<HTMLElement>('[data-hint]');
+    const fdiEl = root.querySelector<HTMLElement>('[data-fdi]');
+    const detailEl = root.querySelector<HTMLElement>('[data-detail]');
+    const allBtn = root.querySelector<HTMLButtonElement>('[data-all]');
+    const focus38Btn = root.querySelector<HTMLButtonElement>('[data-focus-fdi]');
+    const expandBtn = root.querySelector<HTMLButtonElement>('[data-expand]');
+
+    if (!src || !canvas || !loadingEl || !leftEl || !rightEl || !hintEl || !fdiEl || !detailEl) {
+      return;
+    }
+
+    const gl = canvas.getContext('webgl', { antialias: true, alpha: true, preserveDrawingBuffer: false });
+    let useGL = !!gl;
+    let program: WebGLProgram | null = null;
+    let uniBasis: WebGLUniformLocation | null = null;
+    let uniFocus: WebGLUniformLocation | null = null;
+    let uniZoom: WebGLUniformLocation | null = null;
+    let uniColor: WebGLUniformLocation | null = null;
+    let attrPos = -1;
+    let attrNormal = -1;
+
+    let meta: BinaryMeta | null = null;
+    let sets: [GpuMesh[], GpuMesh[]] | null = null;
+    let selected = 0;
+    let yaw = 0.49;
+    let pitch = 0.223;
+    let scale = 1;
+    let base: FitBounds | null = null;
+    let startedLoad = false;
+    let rafId = 0;
+    const basisBuf = new Float32Array(9);
+
+    const fallback = (msg?: string) => {
+      useGL = false;
+      root.dataset.mode = 'static';
+      loadingEl.hidden = true;
+      hintEl.textContent = msg ?? '当前浏览器不支持 WebGL，已切换为静态对照图。';
+    };
+
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      fallback('WebGL 上下文已丢失，已切换为静态对照图。');
+    });
+
+    const initGL = () => {
+      if (!gl) {
+        fallback();
+        return false;
+      }
+      const vertexSrc = `
+        attribute vec3 position;
+        attribute vec3 normal;
+        uniform mat3 basis;
+        uniform vec3 focus;
+        uniform vec3 zoom;
+        varying vec3 n;
+        void main() {
+          vec3 p = basis * (position * 0.01 - focus);
+          gl_Position = vec4(p * zoom, 1.0);
+          n = basis * normal;
+        }
+      `;
+      const fragmentSrc = `
+        precision mediump float;
+        uniform vec3 color;
+        varying vec3 n;
+        void main() {
+          vec3 N = normalize(n);
+          if (N.z < 0.0) N = -N;
+          vec3 L = normalize(vec3(-0.55, 0.65, 0.85));
+          float key = max(dot(N, L), 0.0);
+          float fill = max(dot(N, normalize(vec3(0.85, 0.10, 0.60))), 0.0);
+          float rim = pow(1.0 - max(N.z, 0.0), 3.0);
+          float spec = pow(max(dot(N, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 26.0);
+          gl_FragColor = vec4(color * (0.33 + 0.62 * key + 0.28 * fill) + 0.12 * rim + 0.18 * spec, 1.0);
+        }
+      `;
+      const compile = (type: number, source: string) => {
+        const shader = gl.createShader(type);
+        if (!shader) throw new Error('Failed to create shader');
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(shader) || 'Shader compile error');
+        }
+        return shader;
+      };
+      program = gl.createProgram();
+      if (!program) throw new Error('Failed to create program');
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSrc));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSrc));
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(program) || 'Program link error');
+      }
+      gl.useProgram(program);
+      uniBasis = gl.getUniformLocation(program, 'basis');
+      uniFocus = gl.getUniformLocation(program, 'focus');
+      uniZoom = gl.getUniformLocation(program, 'zoom');
+      uniColor = gl.getUniformLocation(program, 'color');
+      attrPos = gl.getAttribLocation(program, 'position');
+      attrNormal = gl.getAttribLocation(program, 'normal');
+      gl.enable(gl.DEPTH_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      return true;
+    };
+
+    const fit = (): FitBounds | null => {
+      if (!sets) return null;
+      const lo: [number, number, number] = [Infinity, Infinity, Infinity];
+      const hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+      for (const side of sets) {
+        for (const m of side) {
+          if (selected && m.fdi !== selected) continue;
+          const pts = m.pts;
+          for (let j = 0; j < pts.length; j += 3) {
+            const x = pts[j] * 0.01;
+            const y = pts[j + 1] * 0.01;
+            const z = pts[j + 2] * 0.01;
+            if (x < lo[0]) lo[0] = x;
+            if (x > hi[0]) hi[0] = x;
+            if (y < lo[1]) lo[1] = y;
+            if (y > hi[1]) hi[1] = y;
+            if (z < lo[2]) lo[2] = z;
+            if (z > hi[2]) hi[2] = z;
+          }
+        }
+      }
+      if (!Number.isFinite(lo[0])) return null;
+      const center: [number, number, number] = [
+        (lo[0] + hi[0]) / 2,
+        (lo[1] + hi[1]) / 2,
+        (lo[2] + hi[2]) / 2,
+      ];
+      let boundSq = 0;
+      let dx = 0;
+      let dy = 0;
+      const sy = Math.sin(yaw);
+      const cy = Math.cos(yaw);
+      const sp = Math.sin(pitch);
+      const cp = Math.cos(pitch);
+      for (const side of sets) {
+        for (const m of side) {
+          if (selected && m.fdi !== selected) continue;
+          const pts = m.pts;
+          for (let j = 0; j < pts.length; j += 3) {
+            const x = pts[j] * 0.01 - center[0];
+            const y = pts[j + 1] * 0.01 - center[1];
+            const z = pts[j + 2] * 0.01 - center[2];
+            const px = Math.abs(cy * x - sy * z);
+            const py = Math.abs(-sy * sp * x + cp * y - cy * sp * z);
+            if (px > dx) dx = px;
+            if (py > dy) dy = py;
+            const r2 = x * x + y * y + z * z;
+            if (r2 > boundSq) boundSq = r2;
+          }
+        }
+      }
+      return { center, bound: Math.max(Math.sqrt(boundSq), 0.01), dx: Math.max(dx, 0.01), dy: Math.max(dy, 0.01) };
+    };
+
+    const renderNow = () => {
+      rafId = 0;
+      if (!useGL || !gl || !sets || !program) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.max(1, Math.round((canvas.clientWidth * dpr) / 2));
+      const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      if (canvas.width !== w * 2 || canvas.height !== h) {
+        canvas.width = w * 2;
+        canvas.height = h;
+      }
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (!base) base = fit();
+      if (!base) return;
+
+      const sy = Math.sin(yaw);
+      const cy = Math.cos(yaw);
+      const sp = Math.sin(pitch);
+      const cp = Math.cos(pitch);
+      const sc = (0.86 * scale) / Math.max((base.dx * h) / w, base.dy);
+
+      basisBuf[0] = cy;
+      basisBuf[1] = -sy * sp;
+      basisBuf[2] = sy * cp;
+      basisBuf[3] = 0;
+      basisBuf[4] = cp;
+      basisBuf[5] = sp;
+      basisBuf[6] = -sy;
+      basisBuf[7] = -cy * sp;
+      basisBuf[8] = cy * cp;
+      gl.uniformMatrix3fv(uniBasis, false, basisBuf);
+      gl.uniform3fv(uniFocus, base.center);
+      gl.uniform3f(uniZoom, (sc * h) / w, sc, -0.93 / base.bound);
+
+      for (let sideIndex = 0; sideIndex < 2; sideIndex++) {
+        gl.viewport(w * sideIndex, 0, w, h);
+        for (const m of sets[sideIndex]) {
+          if (selected && m.fdi !== selected) continue;
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.pBuf);
+          gl.enableVertexAttribArray(attrPos);
+          gl.vertexAttribPointer(attrPos, 3, gl.SHORT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.nBuf);
+          gl.enableVertexAttribArray(attrNormal);
+          gl.vertexAttribPointer(attrNormal, 3, gl.BYTE, true, 0, 0);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.tBuf);
+          gl.uniform3fv(uniColor, m.color);
+          gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+        }
+      }
+    };
+
+    const redraw = () => {
+      if (!rafId) rafId = requestAnimationFrame(renderNow);
+    };
+
+    const selectFdi = (fdi: number) => {
+      selected = fdi;
+      scale = 1;
+      base = null;
+      allBtn?.setAttribute('aria-pressed', String(selected === 0));
+      focus38Btn?.setAttribute('aria-pressed', String(selected === 38));
+      for (const btn of fdiEl.querySelectorAll<HTMLButtonElement>('button')) {
+        btn.setAttribute('aria-pressed', String(Number(btn.dataset.fdi) === selected));
+      }
+      if (!meta) return;
+      const row = meta.perFdi.find((item) => item.fdi === selected);
+      if (row) {
+        leftEl.textContent = row.refVoxels ? `FDI ${selected}` : '无此牙位';
+        rightEl.textContent = row.predVoxels ? `FDI ${selected}` : '无此牙位';
+        const extra = selected === 38 ? '（右下水平阻生智齿）' : '';
+        detailEl.innerHTML =
+          `<span class="cbct-swatch" style="--swatch:${row.hex}"></span>` +
+          `<strong>FDI ${selected}</strong>${extra} · 参考 ${formatNum(row.refVoxels)} 体素 · ` +
+          `预测 ${formatNum(row.predVoxels)} 体素 · 同号交集 ${formatNum(row.interVoxels)} 体素 · ` +
+          `逐牙 Dice <strong>${formatPct(row.dice)}</strong>`;
+      } else {
+        leftEl.textContent = `${meta.metrics.refCount} 颗`;
+        rightEl.textContent = `${meta.metrics.predCount} 颗`;
+        detailEl.textContent =
+          `全部 ${meta.metrics.refCount} 颗牙同步对照：支持拖拽观察埋伏牙根与咬合面形态，点击上方任意 FDI 牙位（如 38 号阻生智齿）可单独隔离查看。`;
+      }
+      redraw();
+    };
+
+    const setAngle = (key: string) => {
+      const target = ANGLES[key];
+      if (!target) return;
+      [yaw, pitch] = target;
+      scale = 1;
+      base = null;
+      redraw();
+    };
+
+    const resetView = () => {
+      [yaw, pitch] = ANGLES.reset;
+      selectFdi(0);
+    };
+
+    const zoomBy = (factor: number) => {
+      scale = Math.min(6, Math.max(0.35, scale * factor));
+      redraw();
+    };
+
+    const buildFdiGrid = (perFdi: FdiMetric[]) => {
+      const byId = new Map(perFdi.map((item) => [item.fdi, item]));
+      fdiEl.innerHTML = '';
+      for (const n of FDI_ORDER) {
+        const row = byId.get(n);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.fdi = String(n);
+        btn.style.setProperty('--tooth-color', row ? row.hex : 'var(--line)');
+        btn.disabled = !row;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.title = row ? `FDI ${n} · 逐牙 Dice ${formatPct(row.dice)}` : `FDI ${n} · 当前样本缺失`;
+        btn.innerHTML = `${n}<span>${row ? (row.dice * 100).toFixed(1) + '%' : '—'}</span>`;
+        btn.addEventListener('click', () => selectFdi(selected === n ? 0 : n));
+        fdiEl.appendChild(btn);
+      }
+    };
+
+    const uploadSide = (headers: MeshHeader[], buf: ArrayBuffer, payloadStart: number): GpuMesh[] => {
+      if (!gl) return [];
+      const makeBuf = (target: number, data: ArrayBufferView) => {
+        const b = gl.createBuffer();
+        if (!b) throw new Error('Failed to create WebGL buffer');
+        gl.bindBuffer(target, b);
+        gl.bufferData(target, data, gl.STATIC_DRAW);
+        return b;
+      };
+      return headers.map((h) => {
+        const pts = new Int16Array(buf, payloadStart + h.vOff, h.vLen);
+        const norms = new Int8Array(buf, payloadStart + h.nOff, h.nLen);
+        const tris = new Uint16Array(buf, payloadStart + h.tOff, h.tLen);
+        return {
+          fdi: h.fdi,
+          color: parseHexColor(h.hex),
+          pts,
+          pBuf: makeBuf(gl.ARRAY_BUFFER, pts),
+          nBuf: makeBuf(gl.ARRAY_BUFFER, norms),
+          tBuf: makeBuf(gl.ELEMENT_ARRAY_BUFFER, tris),
+          count: tris.length,
+        };
+      });
+    };
+
+    const loadMeshes = async () => {
+      if (startedLoad || !useGL) return;
+      startedLoad = true;
+      loadingEl.hidden = false;
+      loadingEl.textContent = '正在载入三维牙齿模型（约 2.6 MB）…';
+      try {
+        if (!initGL()) return;
+        const resp = await fetch(src);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const buf = await resp.arrayBuffer();
+        const headerView = new DataView(buf, 0, 8);
+        const magic = String.fromCharCode(
+          headerView.getUint8(0),
+          headerView.getUint8(1),
+          headerView.getUint8(2),
+          headerView.getUint8(3)
+        );
+        if (magic !== 'CBCT') throw new Error('Invalid CBCT mesh header');
+        const metaLen = headerView.getUint32(4, true);
+        const payloadStart = 8 + metaLen;
+        const metaText = new TextDecoder('utf-8').decode(new Uint8Array(buf, 8, metaLen));
+        meta = JSON.parse(metaText) as BinaryMeta;
+        sets = [
+          uploadSide(meta.sides.ref, buf, payloadStart),
+          uploadSide(meta.sides.pred, buf, payloadStart),
+        ];
+        buildFdiGrid(meta.perFdi);
+        loadingEl.hidden = true;
+        selectFdi(0);
+      } catch (err) {
+        console.error(err);
+        fallback('三维模型加载失败，已切换为静态对照图。');
+      }
+    };
+
+    // Pointer drag & two-finger pinch zoom
+    const pointers = new Map<number, { x: number; y: number }>();
+    let dragOrigin: { x: number; y: number; yaw: number; pitch: number } | null = null;
+    let pinchOrigin: { dist: number; scale: number } | null = null;
+
+    const pointerDistance = () => {
+      const pts = [...pointers.values()];
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    };
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!sets) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        dragOrigin = { x: e.clientX, y: e.clientY, yaw, pitch };
+        pinchOrigin = null;
+      } else if (pointers.size === 2) {
+        dragOrigin = null;
+        pinchOrigin = { dist: Math.max(pointerDistance(), 1), scale };
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2 && pinchOrigin) {
+        const dist = pointerDistance();
+        scale = Math.min(6, Math.max(0.35, pinchOrigin.scale * (dist / pinchOrigin.dist)));
+        redraw();
+      } else if (pointers.size === 1 && dragOrigin) {
+        yaw = dragOrigin.yaw - (e.clientX - dragOrigin.x) * 0.009;
+        pitch = Math.min(1.56, Math.max(-1.56, dragOrigin.pitch + (e.clientY - dragOrigin.y) * 0.009));
+        redraw();
+      }
+    });
+
+    const releasePointer = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size === 1) {
+        const remaining = [...pointers.values()][0];
+        dragOrigin = { x: remaining.x, y: remaining.y, yaw, pitch };
+        pinchOrigin = null;
+      } else {
+        dragOrigin = null;
+        pinchOrigin = null;
+      }
+    };
+
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
+    canvas.addEventListener('lostpointercapture', releasePointer);
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (!sets) return;
+        e.preventDefault();
+        zoomBy(Math.exp(-0.0014 * e.deltaY));
+      },
+      { passive: false }
+    );
+    canvas.addEventListener('dblclick', resetView);
+    canvas.addEventListener('keydown', (e) => {
+      if (!sets) return;
+      switch (e.key) {
+        case 'ArrowLeft': yaw += 0.14; break;
+        case 'ArrowRight': yaw -= 0.14; break;
+        case 'ArrowUp': pitch = Math.max(-1.56, pitch - 0.12); break;
+        case 'ArrowDown': pitch = Math.min(1.56, pitch + 0.12); break;
+        case '+': case '=': zoomBy(1.18); e.preventDefault(); return;
+        case '-': case '_': zoomBy(0.85); e.preventDefault(); return;
+        case 'Home': case '0': resetView(); e.preventDefault(); return;
+        default: return;
+      }
+      e.preventDefault();
+      redraw();
+    });
+
+    // Controls
+    allBtn?.addEventListener('click', () => selectFdi(0));
+    focus38Btn?.addEventListener('click', () => {
+      if (selected === 38) {
+        selectFdi(0);
+      } else {
+        yaw = 0.58;
+        pitch = 0.2;
+        selectFdi(38);
+      }
+    });
+    for (const btn of root.querySelectorAll<HTMLButtonElement>('[data-angle]')) {
+      btn.addEventListener('click', () => setAngle(btn.dataset.angle || 'reset'));
+    }
+    root.querySelector<HTMLButtonElement>('[data-reset]')?.addEventListener('click', resetView);
+    root.querySelector<HTMLButtonElement>('[data-zoom="in"]')?.addEventListener('click', () => zoomBy(1.25));
+    root.querySelector<HTMLButtonElement>('[data-zoom="out"]')?.addEventListener('click', () => zoomBy(0.8));
+
+    const toggleExpand = (force?: boolean) => {
+      const next = force ?? !root.hasAttribute('data-expanded');
+      root.toggleAttribute('data-expanded', next);
+      expandBtn?.setAttribute('aria-pressed', String(next));
+      expandBtn?.setAttribute('aria-label', next ? '退出全屏' : '全屏查看');
+      expandBtn?.setAttribute('title', next ? '退出全屏' : '全屏查看');
+      document.documentElement.style.overflow = next ? 'hidden' : '';
+      if (!next) expandBtn?.focus({ preventScroll: true });
+      redraw();
+    };
+
+    expandBtn?.addEventListener('click', () => toggleExpand());
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && root.hasAttribute('data-expanded') && !document.querySelector('dialog[open]')) {
+        toggleExpand(false);
+      }
+    });
+
+    const ro = new ResizeObserver(() => redraw());
+    ro.observe(canvas);
+
+    // Lazy load when scrolled near viewport
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            io.disconnect();
+            void loadMeshes();
+          }
+        },
+        { rootMargin: '320px 0px' }
+      );
+      io.observe(root);
+    } else {
+      void loadMeshes();
+    }
+  }
+
+  for (const el of document.querySelectorAll<HTMLElement>('[data-cbct-viewer]')) {
+    mountCbctViewer(el);
+  }
+</script>
+
+<style>
+  .cbct-viewer {
+    width: 100%;
+    margin: 2rem 0;
+  }
+  .cbct-viewer figcaption {
+    margin: 0.65rem 0 0;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .cbct-card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    color: var(--ink);
+    font: 500 0.875rem/1.5 var(--sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .cbct-card :focus-visible {
+    outline-offset: -2px;
+  }
+  .cbct-card[data-expanded] {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    border: 0;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    background: var(--panel);
+  }
+  .cbct-card[data-expanded] .cbct-stage {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 240px;
+  }
+  .cbct-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem 0.65rem 0.55rem 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .cbct-title-group {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.85rem;
+    min-width: 0;
+  }
+  .cbct-title-group strong {
+    font-weight: 600;
+    font-size: 0.92rem;
+  }
+  .cbct-meta {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+  .cbct-expand {
+    margin-left: auto;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    color: var(--ink);
+  }
+  .cbct-expand:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+  .cbct-expand path + path,
+  .cbct-card[data-expanded] .cbct-expand path:first-child {
+    display: none;
+  }
+  .cbct-card[data-expanded] .cbct-expand path + path {
+    display: block;
+  }
+  .cbct-stage {
+    position: relative;
+    height: clamp(290px, 44dvh, 490px);
+    background: #0c1723;
+    background-image:
+      radial-gradient(ellipse at 25% 50%, #1d3349, transparent 58%),
+      radial-gradient(ellipse at 75% 50%, #1d3349, transparent 58%);
+    overflow: hidden;
+  }
+  .cbct-stage::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    background: #2c4155;
+    pointer-events: none;
+  }
+  .cbct-canvas,
+  .cbct-static {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .cbct-canvas {
+    cursor: grab;
+    touch-action: none;
+  }
+  .cbct-canvas:active {
+    cursor: grabbing;
+  }
+  .cbct-static {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    pointer-events: none;
+  }
+  .cbct-static img {
+    width: 50%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 0;
+  }
+  .cbct-card[data-mode="gl"] .cbct-static {
+    display: none;
+  }
+  .cbct-card[data-mode="static"] .cbct-canvas,
+  .cbct-card[data-mode="static"] .cbct-glonly,
+  .cbct-card[data-mode="static"] .cbct-detail {
+    display: none !important;
+  }
+  .cbct-cap {
+    position: absolute;
+    top: 10px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    background: #0b1623cc;
+    color: #e4edf5;
+    font-size: 0.82rem;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .cbct-cap b {
+    margin-left: 5px;
+    color: #9cb4c8;
+    font-weight: 500;
+  }
+  .cbct-cap-left {
+    left: 12px;
+  }
+  .cbct-cap-right {
+    left: calc(50% + 12px);
+    color: #84e4d4;
+  }
+  .cbct-status {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: #0b1623eb;
+    border: 1px solid #2c4155;
+    color: #dbe8f3;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+  .cbct-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .cbct-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .cbct-toolbar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    min-height: 34px;
+    padding: 0.28rem 0.65rem;
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 0.84rem;
+  }
+  .cbct-toolbar button:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+  .cbct-toolbar button[aria-pressed="true"],
+  .cbct-toolbar button[aria-pressed="true"]:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .cbct-sep {
+    width: 1px;
+    height: 18px;
+    margin-inline: 4px;
+    background: var(--line);
+  }
+  .cbct-hint {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+  }
+  .cbct-fdi-wrap {
+    container-type: inline-size;
+    padding: 0.65rem 0.75rem 0.75rem;
+    background: var(--panel);
+  }
+  .cbct-fdi-head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .cbct-fdi {
+    display: grid;
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    gap: 4px;
+  }
+  @container (max-width: 720px) {
+    .cbct-fdi {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+  }
+  @container (max-width: 340px) {
+    .cbct-fdi {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .cbct-fdi :global(button) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 1px 4px;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--tooth-color, var(--line));
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.15;
+  }
+  .cbct-fdi :global(button span) {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.66rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .cbct-fdi :global(button:not(:disabled):hover) {
+    border-color: var(--ink);
+    border-top-color: var(--tooth-color, var(--ink));
+  }
+  .cbct-fdi :global(button[aria-pressed="true"]),
+  .cbct-fdi :global(button[aria-pressed="true"]:hover) {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+    border-top-color: var(--tooth-color, var(--accent));
+  }
+  .cbct-fdi :global(button[aria-pressed="true"] span) {
+    color: color-mix(in srgb, var(--paper) 82%, transparent);
+  }
+  .cbct-fdi :global(button:disabled) {
+    opacity: 0.36;
+    cursor: default;
+  }
+  .cbct-detail {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0.65rem 0.9rem;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 0.84rem;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+  .cbct-detail :global(.cbct-swatch) {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--swatch);
+    flex: none;
+  }
+  @media (max-width: 820px) {
+    .cbct-fdi {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+    .cbct-stage {
+      height: clamp(230px, 52vw, 340px);
+    }
+  }
+  @media (max-width: 560px) {
+    .cbct-head {
+      padding: 0.5rem 0.6rem 0.5rem 0.75rem;
+    }
+    .cbct-cap {
+      top: 6px;
+      padding: 2px 7px;
+      font-size: 0.75rem;
+    }
+    .cbct-cap-left {
+      left: 6px;
+    }
+    .cbct-cap-right {
+      left: calc(50% + 6px);
+    }
+    .cbct-toolbar {
+      padding: 0.45rem 0.6rem;
+    }
+    .cbct-toolbar button {
+      font-size: 0.78rem;
+      padding: 0.25rem 0.5rem;
+    }
+    .cbct-detail {
+      padding: 0.55rem 0.7rem;
+      font-size: 0.8rem;
+    }
+  }
+</style>

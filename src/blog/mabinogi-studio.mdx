@@ -1,0 +1,114 @@
+# Mabinogi Studio（MabiKavia）
+
+> Updated: 2026-12-31（更新日期）
+
+import ImageGallery from '../components/media/ImageGallery.astro'
+import ImageCompare from '../components/media/ImageCompare.astro'
+
+**MabiKavia（Mabinogi Studio）** 是我自己写的一套洛奇（Mabinogi）本地 Windows 桌面辅助分析工具，技术栈为 **.NET 10 + WinUI 3 + SQLite**，支持 `win-x64` NativeAOT 发布。
+
+程序通过 Npcap / SharpPcap 在本地抓包解析游戏协议，不修改客户端文件也不做进程内存注入；技能名、怪物名与图标直接从本地客户端解包出的 `SkillInfo.xml`、`Race.xml` 和 `data/gfx` 资源加载。
+
+![MabiKavia 主界面：包含监测、伤害计算器、语音与悬浮窗以及辅助工具四个快捷入口，下方显示监听状态、当前会话、数据目录与本地伤害数据库占用。](/media/mabinogi-studio/home-workspace.png)
+
+## 1. 伤害计算器与战斗复盘
+
+伤害模块支持手动启停或结算自动结束战斗会话，逐条记录每次命中的「时间」「来源技能」与「具体目标」，同时区分有效伤害与击杀溢出伤害，避免最后一下的超高伤害拉偏统计。单场战斗结束后可以直接切换目标、框选局部时间段、联动查看 BOSS 减益与个人 BUFF 的覆盖区间，并展开任意玩家查看逐技能明细：
+
+<ImageGallery
+  images={[
+    { name: '多玩家 DPS 曲线与 BOSS 减益覆盖', src: '/media/mabinogi-studio/damage-curve.png', alt: '伤害计算器：按 5 秒聚合的多玩家 DPS 折线图、目标筛选、时间范围选择以及 BOSS 减益覆盖时间条。' },
+    { name: '战斗中实时输出排行', src: '/media/mabinogi-studio/damage-live.png', alt: '伤害计算器实时模式：显示有效时长、团队秒伤、总伤害、溢出次数以及各玩家命中率、暴击率与占比。' },
+    { name: '单人技能明细与个人 BUFF 覆盖率', src: '/media/mabinogi-studio/damage-table.png', alt: '伤害计算器明细表：展开玩家查看个人 BUFF 覆盖率及各技能命中、暴击、总伤害、均伤与最大伤害。' },
+  ]}
+  caption="伤害计算器实机界面（点击左右箭头切换：DPS 曲线与减益覆盖 / 实时输出排行 / 单人技能明细）。"
+/>
+
+实战中主窗口通常留在副屏或后台，主屏只保留轻量级透明悬浮窗，把实时团队/个人 DPS、技能与 BUFF 扇形倒计时、瞄准进度以及下一招提示直接叠在游戏画面角落：
+
+<figure class="mabi-overlay-figure">
+  <img src="/media/mabinogi-studio/overlays.png" width="440" height="410" alt="桌面悬浮窗合集：技能/BUFF 扇形冷却倒计时、实时战斗 DPS 条、瞄准进度条与技能轴下一招提示浮窗。" loading="lazy" decoding="async" />
+  <figcaption>四类游戏内桌面悬浮窗：扇形冷却图标、实时 DPS 条、瞄准进度条与技能轴提示。</figcaption>
+</figure>
+
+早期版本点开历史战斗列表时会实时扫描命中表重新聚合，场次多了以后打开明显发卡。后来把读取拆成了两层：
+
+- **列表与整场概览**：战斗结束时落盘摘要、技能/目标明细以及按 5 秒聚合的曲线快照，浏览历史列表只读摘要；底层记录修正时自动令旧快照失效。
+- **局部区间查询**：框选具体时间段时才按区间读取逐次命中记录，并在同一区间内切换目标时复用已加载数据；后台查询回填前校验当前选中场次，防止快速切换时串页。
+
+2026 年 10 月在 250 场合成战斗、20 万条命中记录的独立 SQLite 基准测试里，首次生成历史摘要耗时 54.7 ms，之后热读列表 20 次平均 0.45 ms（纯查询耗时，不含界面绘制）。另外在 12 月重写伤害记账逻辑时，程序保留了「同名但身份不同」的目标区分，以及来源不明确的伤害缺口——能确定的命中如实计入，来源不明的不强行猜归属。
+
+## 2. 协议监测、玩家档案与背包管理
+
+监测模块把制作、副本出货与抽蛋公告实时归档到本地 SQLite（`mabinotice.db` / `Tracker.db`），支持按类型、月份、玩家和关键词检索与导出 CSV，并按月统计副本排行、抽蛋排行与礼包实际出率；同一套本地库也作为只读数据源接给了 QQ 群机器人查询。此外还补齐了玩家档案目录、装备耐久追踪与角色背包快照管理：
+
+<ImageGallery
+  images={[
+    { name: '实时公告监测（制作 / 副本 / 抽蛋）', src: '/media/mabinogi-studio/monitor-live.png', alt: '实时监测页：三栏并行滚动展示制作、副本出货与抽蛋出货记录。' },
+    { name: '历史信息记录与检索导出', src: '/media/mabinogi-studio/monitor-records.png', alt: '信息记录页：支持按类型、月份与关键词搜索历史记录并导出 CSV。' },
+    { name: '玩家档案目录', src: '/media/mabinogi-studio/players.png', alt: '玩家目录页：按卡片展示监测到的玩家 UID、战斗力、公会、种族、累计等级与体型。' },
+    { name: '装备耐久追踪', src: '/media/mabinogi-studio/equipment.png', alt: '装备耐久页：按部位展示角色各件装备的当前耐久进度条与更新时间。' },
+    { name: '角色背包管理', src: '/media/mabinogi-studio/inventory.png', alt: '背包管理页：跨角色和背包位置检索物品名称、ID、耐久与数量。' },
+  ]}
+  caption="监测与资料模块实机截图（共 5 页，支持切换查看实时监测、信息记录、玩家目录、装备耐久与背包管理）。"
+/>
+
+## 3. 技能轴与技能宏
+
+辅助工具页提供**技能轴**与**技能宏**两套配置：技能轴支持「自动按键」与「只提示」两种模式，按技能池优先级、冷却、施放耗时、资源条件（如烬火能量 100%、多尔卡阈值）与失败补放次数排程；技能宏则覆盖循环宏、技能触发宏与满能量触发宏，支持按键序列录制和 3 秒试跑。
+
+<ImageGallery
+  images={[
+    { name: '技能轴 · 技能池与状态', src: '/media/mabinogi-studio/skill-rotation.png', alt: '技能轴主界面：按优先级排列技能池，显示冷却、施放时间、资源等待状态、绑定热键与启用开关。' },
+    { name: '技能轴 · 编辑与插招规则', src: '/media/mabinogi-studio/rotation-editor.png', alt: '技能轴编辑面板：配置技能 ID、按键序列录制、冷却、施放时长、优先级、多尔卡条件与失败补放次数。' },
+    { name: '技能宏 · 规则列表', src: '/media/mabinogi-studio/skill-macro.png', alt: '技能宏主界面：配置循环宏、触发宏与烬火满触发规则及快捷键序列。' },
+    { name: '技能宏 · 规则编辑器', src: '/media/mabinogi-studio/macro-editor.png', alt: '技能宏编辑面板：选择宏模式、监测技能、触发对象与时机、延迟秒数及 3 秒试跑。' },
+  ]}
+  caption="辅助工具模块实机截图（共 4 页，展示技能轴与技能宏的主界面及编辑面板）。"
+/>
+
+12 月迭代技能轮转（`SkillRotationRuntime`）时，重点处理了手动插招与自动施法的衔接冲突：把玩家手动施法状态（`playerCast`）和自动待执行序列拆开维护，手动插招默认中断当前剩余按键但不重置冷却和重试预算，只在收到确认使用或完成后更新 CD，并对准备阶段的超时延长设上限。相关状态机与协议回归覆盖了 396 项轮转/宏检查和 6,967 项协议检查（基于注入发送器的离线回归，实机高延迟或丢包场景仍需结合游戏内实测继续观察）。
+
+## 4. 怪物机制、BUFF 提醒与外观设置
+
+语音/悬浮窗提醒覆盖副本怪物机制（如射线、环绕球 20 秒倒计时、碎片血量阈值、50% 落石方位悬浮窗以及动作链语音播报）、增益 BUFF 提前预警与独立 WAV 语音绑定；设置页集中管理明暗主题、日夜间壁纸轮播、云母色调、悬浮窗缩放与透明度以及倒计时闪烁阈值。
+
+<ImageGallery
+  images={[
+    { name: '怪物机制语音与悬浮窗提醒', src: '/media/mabinogi-studio/boss-mechanics.png', alt: '怪物机制页：按首领筛选机制条目，支持施放即提醒、倒计时、实时血量与落石方位悬浮窗。' },
+    { name: '增益 BUFF 提前预警', src: '/media/mabinogi-studio/buffs.png', alt: '增益 BUFF 提醒页：配置监测范围、提前秒数、WAV 语音、同步偏差与悬浮窗开关。' },
+    { name: '外观、壁纸与悬浮窗设置', src: '/media/mabinogi-studio/settings.png', alt: '设置页：提供主题切换、日夜壁纸轮播、云母色调、悬浮窗缩放、图标透明度、倒计时闪烁与提醒音量。' },
+  ]}
+  caption="提醒与外观设置实机截图（怪物机制 / 增益 BUFF / 全局设置）。"
+/>
+
+另外界面完整适配浅色与深色两套主题，下面以早期技能辅助页的实机截图对照切换前后的控件层次：
+
+<ImageCompare
+  before="/media/mabinogi-studio/22-skills-final.png"
+  after="/media/mabinogi-studio/23-skills-dark-final.png"
+  beforeLabel="浅色" afterLabel="深色"
+  caption="早期技能辅助页浅色与深色主题对照（WinUI 3 实机截图）。"
+/>
+
+<style>{`
+  .mabi-overlay-figure {
+    margin: 1.75rem auto;
+    max-width: 480px;
+    text-align: center;
+  }
+  .mabi-overlay-figure img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 24px #0000001c;
+  }
+  .mabi-overlay-figure figcaption {
+    margin-top: 0.65rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+`}</style>

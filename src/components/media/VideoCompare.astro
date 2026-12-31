@@ -1,0 +1,27 @@
+---
+import VideoPlayer from './VideoPlayer.astro';
+import type { VideoOptions } from './video';
+
+interface Props extends VideoOptions {
+  before: string;
+  after: string;
+  beforePoster?: string;
+  afterPoster?: string;
+  beforeLabel?: string;
+  afterLabel?: string;
+  position?: number;
+}
+
+const {
+  before, after, beforePoster, afterPoster,
+  beforeLabel = '处理前', afterLabel = '处理后', position = 50,
+  ...options
+} = Astro.props;
+---
+
+<VideoPlayer
+  {...options}
+  src={before}
+  poster={beforePoster}
+  comparison={{ after, afterPoster, beforeLabel, afterLabel, position }}
+/>

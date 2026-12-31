@@ -1,0 +1,74 @@
+---
+const levels = [60, 100, 140, 180, 220];
+const columns = Array.from({ length: 120 }, (_, i) =>
+  0.18 + 0.12 * Math.cos(0.8 * i) + 0.1 * Math.sin(2.1 * i));
+const faults = [[40, 52], [174, 158], [298, 98], [377, 40], [517, 142]];
+const states = [
+  { label: '输入', note: '列响应不一致，中央有异常亮点。' },
+  { label: '平场', note: '各灰阶的亮度恢复均匀，中央尖峰仍然存在。' },
+  { label: '重建', note: '用相邻有效值补回异常位置，保留灰阶边界。' },
+];
+
+// Sample the horizontal line through the center of the five discs.
+function profile(stage: number) {
+  return Array.from({ length: 600 }, (_, x) => {
+    const level = levels[Math.floor(x / 120)] - (Math.abs(x % 120 - 60) < 35 ? 30 : 0);
+    const value = stage !== 2 && x >= 298 && x < 303 ? 255
+      : stage === 0 ? level * (1 - columns[Math.floor(x / 5)]) : level;
+    return x + ',' + (326 - value * 0.42).toFixed(1);
+  }).join(' ');
+}
+---
+<figure>
+  <fieldset>
+    <legend>灰阶测试靶 · 切换处理阶段</legend>
+    {states.map(({ label }, i) => (
+      <label><input type="radio" name="calibration" value={i} checked={i === 0} /><span>{label}</span></label>
+    ))}
+    <svg viewBox="0 0 600 335" role="img" aria-label="上方为五级灰阶靶，下方为橙色横线处的灰度曲线">
+      {levels.map((tone, i) => (
+        <g>
+          <rect x={i * 120} width="120" height="200" fill={`rgb(${tone} ${tone} ${tone})`}/>
+          <circle cx={i * 120 + 60} cy="100" r="35" fill={`rgb(${tone - 30} ${tone - 30} ${tone - 30})`}/>
+          <path d={`M ${i * 120} 212 V 331`} stroke="var(--line)" />
+        </g>
+      ))}
+      <g class="raw" shape-rendering="crispEdges">
+        {columns.map((opacity, i) => <rect x={i * 5} width="5" height="200" opacity={opacity} />)}
+      </g>
+      <g class="defects">
+        {faults.map(([x,y]) => <rect x={x} y={y} width="5" height="5" fill="white" />)}
+      </g>
+      <path d="M0 100H600" stroke="#ff946a" stroke-dasharray="5 3" />
+      {states.map((_, i) => (
+        <polyline class={'step-' + i} points={profile(i)} stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round" fill="none"/>
+      ))}
+    </svg>
+    {states.map(({note}, i) => <div class={'step-' + i}>{note}</div>)}
+  </fieldset>
+  <figcaption>图 1 · 橙线对应下方的灰度剖面。用合成灰阶演示校正原理，非设备实拍或 SDK 输出。</figcaption>
+</figure>
+<style>
+  figure { margin: 28px 0; }
+  fieldset { min-width: 0; margin: 0; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; font-size: 15px; }
+  legend { float: left; font-weight: 600; line-height: 38px; }
+  label:first-of-type { margin-left: auto; }
+  label { display: inline-block; position: relative; margin-left: 4px; cursor: pointer; }
+  input { position: absolute; opacity: 0; }
+  span { display: block; padding: 4px 15px; border-radius: 7px; }
+  input:checked + span { color: var(--paper); background: var(--ink); }
+  input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  svg { display: block; width: 100%; margin: 16px 0 6px; border-radius: 6px; }
+  fieldset:not(:has([value="0"]:checked)) :is(.raw,.step-0),
+  fieldset:not(:has([value="1"]:checked)) .step-1,
+  fieldset:not(:has([value="2"]:checked)) .step-2,
+  fieldset:has([value="2"]:checked) .defects { display: none; }
+  fieldset { text-align: right; }
+  div { text-align: left; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; line-height: 1.6; }
+  @media (max-width: 680px) {
+    fieldset { padding: 12px; text-align: left; }
+    legend { width: 100%; margin-bottom: 6px; }
+    span { padding: 4px 12px; }
+  }
+</style>

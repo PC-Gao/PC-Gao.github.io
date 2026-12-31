@@ -1,0 +1,164 @@
+---
+import { getImage } from 'astro:assets';
+import ProjectArt from '../components/ProjectArt.astro';
+import { recentProjects, earlierProjects } from '../lib/posts';
+import covers from '../assets/covers.png';
+const art = await getImage({ src: covers, width: 900, format: 'webp', quality: 88 });
+const [hdr, studio, design, raw] = recentProjects;
+const [ai, video, deamnet] = earlierProjects;
+const columns = [
+  [
+    { kind: 'bench', title: 'HDR ImageCorrect 单帧耗时测试', url: hdr.url },
+    { kind: 'project-art', ...raw },
+    { kind: 'project-art', ...design },
+  ],
+  [
+    { kind: 'cover', ...video, row: 1 },
+    { kind: 'volume', title: '查看三维牙列重建', url: '/imaging.html#volume' },
+    { kind: 'project-art', ...studio },
+  ],
+  [
+    { kind: 'project-art', ...hdr },
+    { kind: 'panorama', title: '查看全景牙列轮廓', url: '/imaging.html#radiograph' },
+    { kind: 'cover', ...ai, row: 0 },
+    { kind: 'cover', ...deamnet, row: 2 },
+  ],
+] as const;
+---
+<div class="mosaic">
+  {columns.map(cards => (
+    <div class="column">
+      <div class="belt">
+        {[false, true].map(copy => (
+          <div class="strip" aria-hidden={copy}>
+            {cards.map(card => (
+              <a href={card.url} class={card.kind} aria-label={card.title} tabindex={copy ? -1 : undefined}>
+                {card.kind === 'bench' ? (
+                  <>
+                    <strong>HDR ImageCorrect</strong>
+                    <div><span>x64</span> 内存核心 · 单帧中位数</div>
+                    <div class="bars">
+                      <span>优化前</span><b>444.264 ms</b>
+                      <i></i>
+                      <span>优化后</span><b>218.466 ms</b>
+                      <i style="width:49.18%"></i>
+                    </div>
+                  </>
+                ) : card.kind === 'cover' ? (
+                  <img src={art.src} width="900" height="1350" alt="" style={{ top: -100 * card.row + '%' }} />
+                ) : card.kind === 'project-art' ? (
+                  <ProjectArt cover={card.cover} />
+                ) : (
+                  <img src={'/samples/' + card.kind + '-result.png'} alt="" decoding="async" />
+                )}
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  ))}
+  <button type="button" aria-label="暂停项目图滚动">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M4 3h3v10H4zm5 0h3v10H9z" />
+      <path d="M4 2l10 6-10 6z" />
+    </svg>
+  </button>
+</div>
+<script>
+  const wall = document.querySelector<HTMLElement>('.mosaic')!;
+  const toggle = wall.querySelector('button')!;
+  toggle.onclick = () => {
+    const paused = wall.toggleAttribute('data-paused');
+    toggle.setAttribute('aria-label', paused ? '继续项目图滚动' : '暂停项目图滚动');
+  };
+  new IntersectionObserver(([entry]) => {
+    wall.toggleAttribute('data-offscreen', !entry.isIntersecting);
+  }).observe(wall);
+</script>
+<style>
+  .mosaic {
+    --gap: clamp(14px,1.75vw,30px);
+    position: absolute;
+    left: 54%;
+    width: min(calc(47.7vw - 4%), 1180px);
+    max-height: 47vw;
+    top: 4%;
+    bottom: 0;
+    margin-block: auto;
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-rows: minmax(0,1fr);
+    column-gap: var(--gap);
+  }
+  .column {
+    container-type: inline-size;
+    overflow: clip;
+    mask-image: linear-gradient(transparent,black 6%,black 81%,transparent);
+  }
+  .column:nth-child(3) { display: none; }
+  .belt { animation: drift 46s linear infinite; }
+  .column:nth-child(2) .belt { animation-direction: reverse; animation-duration: 41s; }
+  .column:nth-child(3) .belt { animation-duration: 50s; animation-delay: -6s; }
+  .strip { display: flex; flex-direction: column; gap: var(--gap); padding-block: calc(var(--gap) / 2); }
+  @keyframes drift { to { transform: translateY(-50%); } }
+  .mosaic:is([data-paused],[data-offscreen]) .belt, .column:focus-within .belt { animation-play-state: paused; }
+  @media (hover: hover) {
+    .column:hover .belt { animation-play-state: paused; }
+  }
+  /* Tab through the original strip, then release its scroll offset and resume the paused loop. */
+  .column:has(:focus-visible) { overflow: hidden; scroll-padding-block: 8px 52px; mask-image: none; }
+  .column:has(:focus-visible) .belt { transform: none !important; }
+  button {
+    position: absolute; z-index: 1; bottom: 6%; left: 3%; display: grid; place-items: center;
+    width: 36px; height: 36px; border-radius: 50%; color: white;
+    background: #121216aa; border: 1px solid #ffffff40;
+  }
+  button:hover { background: #17171c; }
+  .mosaic[data-paused] path:first-child, .mosaic:not([data-paused]) path:last-child { display: none; }
+  .mosaic a { display: block; overflow: hidden; position: relative; border-radius: clamp(12px,1.4vw,23px); background: #1c1c1e; }
+  a:focus-visible { outline-offset: -4px; outline-color: white; }
+  .mosaic :global(.illustration) { border-radius: 0; }
+  .mosaic .bench {
+    aspect-ratio: 1.36;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 7.4%;
+    color: #e8e9ed;
+    border: 1px solid #ffffff10;
+    font-size: max(11px,4.5cqw);
+    line-height: 1.35;
+  }
+  .bench strong { font-size: max(12px,6.3cqw); letter-spacing: -.025em; font-weight: 500; }
+  .bench > div { color: #b6b6bc; margin-top: 2.4cqw; }
+  .bench span:first-child { color: #a1c7ff; }
+  .bench .bars { margin-top: 6cqw; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2cqw; }
+  .bars span:first-child { color: inherit; }
+  b { font: 400 max(11px,4.6cqw)/1.4 var(--mono); color: #eee; }
+  i { grid-column: 1 / -1; height: 2.65cqw; border-radius: 12px; margin-bottom: 1.8cqw; background: #727782; }
+  i:last-child { background: #7fe0bb; }
+  @container (max-width: 220px) {
+    .mosaic .bench { padding: 6%; }
+    .bench strong + div { display: none; }
+  }
+  .cover { aspect-ratio: 2; }
+  .cover img { position: absolute; width: 100%; height: 300%; }
+  .panorama { aspect-ratio: 2903 / 1536; }
+  .panorama img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .mosaic .volume { aspect-ratio: 1.1; background: linear-gradient(140deg,#242429,#131317); border: 1px solid #ffffff0d; }
+  .volume img { display: block; width: 91%; height: 100%; margin-inline: auto; object-fit: contain; transition: transform .4s; }
+  .volume:hover img { transform: scale(1.04); }
+  @media (min-width: 1820px) {
+    .mosaic { max-height: 32vw; grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .column:nth-child(3) { display: block; }
+  }
+  @media (max-width: 740px) {
+    .mosaic { position: relative; inset: auto; width: 100%; height: min(70vw,350px); max-height: none; margin-top: 34px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .belt { animation: none; }
+    .column { mask-image: none; overflow-y: auto; scrollbar-width: none; }
+    button, .strip[aria-hidden=true] { display: none; }
+  }
+</style>

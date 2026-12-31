@@ -1,0 +1,90 @@
+---
+import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
+import Recent from '../components/Recent.astro';
+import List from '../components/List.astro';
+import FxButton from '../components/lab/FxButton.astro';
+import PointCloud from '../components/lab/PointCloud.astro';
+import { writing } from '../lib/posts';
+import { studies } from './studies';
+---
+<Site section="项目演示">
+  <section class="spotlight">
+    <div class="copy">
+      <p class="kicker" lang="en">Dental Imaging</p>
+      <h1>从二维分割<br/><span>到三维重建</span></h1>
+      <p class="lead">我选了十组口内照片、全景牙片和 CBCT 样本，记录如何对照牙齿轮廓、区分相邻牙位，再把切片还原成立体牙列。</p>
+      <div class="links">
+        <FxButton href="/imaging.html" />
+        <a href="#projects">工程项目 <Icon name="down" size={17}/></a>
+      </div>
+    </div>
+    <PointCloud />
+  </section>
+  <section class="studies">
+    <div class="section-top">
+      <h2>影像对照</h2>
+      <a class="more" href="/imaging.html">查看全部对照 <Icon name="arrow" /></a>
+    </div>
+    <div class="tiles">
+      {studies.map(({id, kind, title, samples}) => (
+        <a href={'/imaging.html#' + id}>
+          <div class="plate">
+            <img src={'/samples/' + samples[0][0] + '-result.png'} alt={samples[0][1] + '分区'} decoding="async" />
+            <code>{kind}</code>
+          </div>
+          <h3>{title} <Icon name="external" size={18} /></h3>
+        </a>
+      ))}
+    </div>
+  </section>
+  <section id="projects">
+    <div class="section-top">
+      <h2>工程项目</h2>
+      <a class="more" href="/projects.html">全部项目 <Icon name="arrow" /></a>
+    </div>
+    <Recent compact />
+  </section>
+  <section class="latest">
+    <div class="section-top">
+      <h2>近期文章</h2>
+      <a class="more" href="/writing.html">全部文章 <Icon name="arrow" /></a>
+    </div>
+    <List items={writing.filter(item => item.id !== 'imaging').slice(0, 5)} />
+  </section>
+</Site>
+<style>
+  .spotlight { display: grid; grid-template-columns: 43% 57%; align-items: center; padding: clamp(32px,4vw,62px) 0; }
+  .kicker { display: flex; gap: 14px; align-items: center; color: var(--accent); font: 500 13px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .13em; }
+  .kicker::before { content: ''; width: 32px; height: 2px; background: currentColor; }
+  h1 { font-size: clamp(44px,5vw,76px); line-height: 1.16; letter-spacing: -.018em; margin: 21px 0; }
+  h1 span { color: var(--accent); }
+  :global([data-theme=dark]) h1 span { background: linear-gradient(108deg,#a5eeff,#649eff); background-clip: text; color: transparent; }
+  .lead { max-width: 25em; color: var(--muted); font-size: clamp(15px,1.17vw,17px); line-height: 1.9; padding-right: 4%; }
+  .links, .links a:not(:global(.fx)), h3 { display: flex; align-items: center; }
+  .links { gap: 27px; margin-top: 30px; }
+  .links a:not(:global(.fx)) { font-size: 15px; gap: 8px; }
+  a:not(:global(.fx)):hover { color: var(--accent); }
+  .studies { border-top: 1px solid var(--line); padding-top: 32px; }
+  h2 { font-size: clamp(23px,2vw,29px); }
+  .tiles { display: grid; gap: 2%; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .plate {
+    position: relative; aspect-ratio: 1.95; overflow: hidden; border-radius: 12px; border: 1px solid #25405a;
+    background: radial-gradient(ellipse,#162942,transparent 78%), radial-gradient(#243952 .8px,transparent 1px) 0 0/14px 14px #0d1623;
+  }
+  .plate img { width: 100%; height: 100%; object-fit: contain; transition: transform .45s; }
+  .tiles a:first-child img { scale: .87; }
+  .tiles a:nth-child(2) img { scale: 1.32; }
+  .tiles a:hover img { transform: scale(1.04); }
+  code { position: absolute; top: 13px; left: 15px; color: #a4c6ec; font-size: 12px; letter-spacing: .1em; }
+  h3 { justify-content: space-between; margin-top: 14px; font-size: clamp(17px,1.42vw,21px); }
+  #projects, .latest { margin-top: 68px; }
+  @media (max-width: 740px) {
+    .spotlight { grid-template-columns: 100%; gap: 20px; padding: 40px 0 28px; }
+    h1 { font-size: clamp(43px,11.8vw,65px); margin: 15px 0; }
+    .lead { padding-right: 0; max-width: 30em; }
+    .links { margin-top: 22px; gap: 20px; }
+    .tiles { grid-template-columns: 100%; gap: 26px; }
+    #projects, .latest { margin-top: 50px; }
+  }
+</style>

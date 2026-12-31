@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro';
+interface Props { items: { url: string; title: string; date?: string; description?: string }[] }
+const { items } = Astro.props;
+---
+<div class="list">
+  {items.map(({ url, title, date, description }) => (
+    <a href={url}>
+      <span>{title}</span>
+      {date && <time datetime={date}>{date}</time>}
+      {description && <small>{description}</small>}
+      <Icon name="arrow" size={20} />
+    </a>
+  ))}
+</div>
+<style>
+  a { display: grid; grid-template-columns: minmax(0,1fr) auto 22px; align-items: center; gap: 22px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+  a:first-child { border-top: 1px solid var(--line); }
+  a:hover { color: var(--accent); }
+  span { font-size: clamp(17px, 1.55vw, 22px); font-weight: 500; overflow-wrap: anywhere; }
+  small, time { color: var(--muted); font-size: 15px; }
+  time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  small { max-width: 36ch; overflow-wrap: anywhere; }
+  a :global(svg) { grid-column: 3; }
+  @media (max-width: 740px) {
+    a { grid-template-columns: minmax(0,1fr) 22px; gap: 6px; padding: 16px 0; }
+    small, time { grid-column: 1; max-width: none; font-size: 14px; }
+    a :global(svg) { grid-area: 1 / 2; }
+  }
+</style>

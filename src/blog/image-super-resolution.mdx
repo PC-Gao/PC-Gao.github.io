@@ -1,0 +1,90 @@
+# 图像超分辨率：2× 放大效果实测与多场景对照
+
+> Updated: 2026-12-30（更新日期）
+
+import ImageCompare from '../components/media/ImageCompare.astro'
+import SyncZoom from '../components/media/SyncZoom.astro'
+
+export const board = [
+  { name: '普通放大', src: '/media/image-super-resolution/board-input.webp', alt: '电路板局部，左侧有两排引脚，右侧有一列深色圆斑' },
+  { name: '超分放大', src: '/media/image-super-resolution/board-result.webp', alt: '同一块电路板的超分结果，引脚之间的亮缝和圆斑边缘更加分明' },
+]
+
+export const bga = [
+  { name: '普通放大', src: '/media/image-super-resolution/bga-input.webp', alt: 'BGA 封装芯片透视图普通 2 倍放大，可见焊球阵列、细键合线和微孔' },
+  { name: '超分放大', src: '/media/image-super-resolution/bga-result.webp', alt: '同一 BGA 封装芯片超分 2 倍结果，键合线与焊球边缘更收紧' },
+]
+
+export const profile = [
+  [95,96,97,97,96,95,95,91,84,74,61,51,44,39,35,32,30,29,28,27,26,26,27,27,26,26,27,29,33,37,41,46,52,62,74,84,91,96,97,97,97,97,97,97,97],
+  [96,97,97,97,98,98,99,99,97,80,47,36,35,35,33,31,28,26,25,24,24,25,25,25,25,26,26,28,30,32,36,39,44,58,83,96,98,99,98,98,98,98,97,97,97],
+]
+
+做 2× 图像超分评估时，直接并排看一大一小两张图很难核对边缘变化，所以所有样本都先把原图用常规 2× 放大对齐到同一像素尺寸，再截取相同位置叠加对比，前后不额外拉伸亮度或对比度。
+
+下面一共放了四组实测对照：三组 `1536 × 1536 → 3072 × 3072` 的 8 位工业 X 射线透视图（绕线元件、电路板引脚、BGA 焊球与键合线），以及一组 `1200 × 1600 → 2400 × 3200` 的牙科 X 射线牙片局部，用来分别观察硬边缘、细线、密集焊球和软组织纹理上的不同表现。
+
+## 1. 绕线元件侧视图
+
+拖动分界线可以看到，常规 2× 放大下绕线弧段边缘带有一圈发虚的灰雾过渡带；超分结果收紧了过渡带，右侧密集缠绕区两段线重叠交叉的位置轮廓走势也更容易分辨。
+
+<ImageCompare before="/media/image-super-resolution/coil-input.webp" after="/media/image-super-resolution/coil-result.webp"
+  beforeLabel="普通放大 2×" afterLabel="超分放大 2×" position={51}
+  caption="绕线元件 2× 放大对照，可重点观察左侧绕线弯角与右侧交叉重叠区域。" />
+
+在左侧元件固定列 `x = 258`、纵向 `y = 248–292`（穿过一段斜向绕线）采样 45 个像素的 8 位灰度（`0.299R + 0.587G + 0.114B`），对比边缘斜率变化：
+
+<svg viewBox="0 0 510 214" width="100%" role="img" aria-label="沿绕线截取的灰度曲线。超分后两侧过渡更陡，谷底的位置基本相同。" fill="var(--muted)" font-size="16">
+  <path d="M48 48H488M48 108H488M48 168H488" fill="none" stroke="var(--line)" />
+  <text x="48" y="23">灰度</text>
+  <path d="M252 17h28" stroke="var(--muted)" stroke-width="3" stroke-dasharray="6 4" />
+  <text x="288" y="23">普通放大</text>
+  <path d="M388 17h28" stroke="var(--accent)" stroke-width="3" />
+  <text x="424" y="23">超分放大</text>
+  {[100,60,20].map((v,i) => <text x="38" y={54 + i * 60} text-anchor="end">{v}</text>)}
+  {profile.map((row,i) => <polyline fill="none" stroke={i ? 'var(--accent)' : 'var(--muted)'}
+    stroke-width="3" stroke-linejoin="round" stroke-dasharray={i ? 'none' : '6 4'}
+    points={row.map((v,j) => (48 + j * 10) + ',' + (198 - v * 1.5)).join(' ')} />)}
+  {[248,259,270,281,292].map((v,i) => <text x={48 + i * 110} y="199" text-anchor="middle">{v}</text>)}
+</svg>
+
+谷底中心位置基本一致，主要变化在两侧边缘过渡：例如 `y = 257` 到 `258` 这一像素步长，普通放大灰度由 74 降到 61（差值 13），超分由 80 降到 47（差值 33）。原始对比图：[普通放大图](/media/image-super-resolution/coil-input.webp) · [超分图](/media/image-super-resolution/coil-result.webp)。
+
+## 2. 电路板与封装引脚局部
+
+点击下方预设点位或拖动选框，可以在 4× 局部视图下同步检查芯片引脚缝隙和右侧深色圆斑。
+
+<SyncZoom images={board} zoom={4}
+  points={[{ label: '引脚', x: 211, y: 177 }, { label: '圆斑', x: 736, y: 300 }]}
+  caption="同步放大对照：左侧为两排芯片引脚，右侧为深色圆斑及相邻浅灰小圆。" />
+
+- **引脚区域**：两排引脚之间的窄亮缝与焊盘边界在超分后更利落，顺着走线检查连接关系比常规放大省力。
+- **右侧圆斑**：深色圆斑旁边的浅灰小圆在原图里边缘较淡，超分后外圈出现了偏重的深色描边感，属于典型的锐化过冲现象。
+
+## 3. BGA 焊球阵列与细键合线
+
+这组 `1200 × 840` 局部同时包含高密度 BGA 焊球、亮色微孔和密集斜向排布的极细键合线，对「细线是否断裂、相邻线是否粘连」的考验比前两组更直接。
+
+<ImageCompare before={bga[0].src} after={bga[1].src} beforeLabel="普通放大 2×" afterLabel="超分放大 2×" position={50}
+  caption="BGA 封装透视图 2× 对照，可重点观察焊球上方发散的细键合线与底部白孔边缘。" />
+
+<SyncZoom images={bga} zoom={4}
+  points={[{ label: '键合线', x: 480, y: 330 }, { label: '焊球阵列', x: 350, y: 520 }, { label: '贴片器件', x: 920, y: 280 }]}
+  caption="点击按钮切换查看发散键合线、BGA 焊球边界与右上方贴片器件轮廓。" />
+
+放大核对可见，焊球阵列外缘和下方亮孔边界明显收紧，斜向排布的细键合线在背景区保持连续且与底噪拉开了反差；同时部分极低对比的底层走线会被略微抹平，不会无中生有补出原本已经淹没在噪声里的结构。
+
+## 4. 牙科 X 射线牙片局部
+
+为了观察跨场景泛化表现，把同一套 2× 超分也跑在了真实牙科 X 射线牙片（根管充填与牙槽骨区域，`1200 × 900` 局部）上：
+
+<ImageCompare before="/media/image-super-resolution/tooth-input.webp" after="/media/image-super-resolution/tooth-result.webp"
+  beforeLabel="普通放大 2×" afterLabel="超分放大 2×" position={50}
+  caption="牙科 X 射线牙片 2× 对照：观察高亮根管充填边界、牙根外缘及底部骨小梁纹理。" />
+
+这组对照能清楚看出工业硬边缘图像与医学软组织纹理的差异：
+
+- 根管高亮充填体和牙体大轮廓确实更清楚；
+- 但牙根边缘的颗粒噪点与底部牙槽骨细密纹理上，超分容易把原有噪声放大成轻微的波纹或描边纹理。
+
+综合四组样本，这类 2× 超分更适合工业 X 射线中结构边界明确、用于辅助目视看图和核查走线/引脚的场景；涉及精密几何尺寸测量或医学骨小梁判读时，仍需要对照原图，不能把锐化后的视觉轮廓当成传感器额外采到的物理分辨率。

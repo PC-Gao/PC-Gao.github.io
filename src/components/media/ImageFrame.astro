@@ -1,0 +1,48 @@
+---
+import './image-viewer.css';
+
+export interface ViewerImage {
+  name: string;
+  src: string;
+  alt?: string;
+}
+
+interface Props {
+  mode: 'compare' | 'model' | 'sync' | 'gallery' | 'overlay' | 'series';
+  label: string;
+  caption?: string;
+  initial?: number;
+  zoom?: number;
+}
+const { mode, label, caption, initial = 0, zoom } = Astro.props;
+---
+
+<figure class="image-viewer">
+  <image-inspector data-mode={mode} data-initial={initial} role="group" aria-label={label}>
+    <div class="iv-controls" data-pagefind-ignore>
+      <slot name="controls" />
+      <button type="button" class="iv-expand" aria-label="全屏查看" title="全屏查看">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
+          <path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/>
+        </svg>
+      </button>
+    </div>
+    <div class="iv-stage">
+      <slot />
+    </div>
+    {zoom && (
+      <div class="iv-controls iv-zoom" role="group" aria-label="相对于适应画面的放大倍数" data-pagefind-ignore>
+        {(mode === 'sync' ? [2, 4, 8] : [1, 2, 4, 8]).map((factor) => (
+          <button type="button" data-zoom={factor} aria-pressed={zoom === factor}>{factor}×</button>
+        ))}
+        <span class="iv-hint">{mode === 'sync' ? '拖动上图选区，同步查看细节' : '放大后可拖动画面'}</span>
+      </div>
+    )}
+  </image-inspector>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  import './image-viewer';
+</script>

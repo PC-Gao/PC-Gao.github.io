@@ -1,3 +1,12 @@
 book/
 target/
 .DS_Store
+node_modules/
+dist/
+.astro/
+.studio/
+public/blog/ai-studio-assets/
+public/blog/cr-dr-assets/
+public/blog/video-stt-assets/
+public/images/
+2026.4.13/

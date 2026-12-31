@@ -1,0 +1,88 @@
+# 图像去噪：多场景透视图实测对比
+
+> Updated: 2026-12-30（更新日期）
+
+import ImageCompare from '../components/media/ImageCompare.astro'
+import SyncZoom from '../components/media/SyncZoom.astro'
+
+export const board = [
+  { name: '原图', src: '/media/image-denoising/board-input.webp', alt: '工业封装芯片透视原图，可见两侧引脚、中央焊盘圆孔及细键合线' },
+  { name: '去噪后', src: '/media/image-denoising/board-output.webp', alt: '同一芯片透视图去噪后的局部，浅灰背景与深灰焊盘区颗粒明显减弱' },
+]
+
+export const bga = [
+  { name: '原图', src: '/media/image-denoising/bga-input.webp', alt: 'BGA 芯片原图，包含密集焊球阵列、微孔与细键合线' },
+  { name: '去噪后', src: '/media/image-denoising/bga-output.webp', alt: 'BGA 芯片去噪结果，背景颗粒减弱且焊球与键合线保持清晰' },
+]
+
+export const tooth = [
+  { name: '原图', src: '/media/image-denoising/tooth-input.webp', alt: '牙科 X 射线牙片原图，可见根管充填、牙根与牙槽骨颗粒噪点' },
+  { name: '去噪后', src: '/media/image-denoising/tooth-output.webp', alt: '同一牙片去噪结果，背景噪点收敛，保留主要牙体与骨小梁轮廓' },
+]
+
+图像去噪不能只看平坦背景变干净了多少，更关键的是看**极细弱线、微孔边界和低对比纹理有没有一起被抹掉**。下面整理了四组整图推理后的原尺寸局部对照，覆盖三类 8 位工业 X 射线透视图（封装芯片、BGA 阵列、绕线元件）和一张真实牙科 X 射线牙片，前后均保持相同显示窗口、不做额外亮度或对比度拉伸。
+
+## 1. 封装芯片与细键合线
+
+样本截取自 `1536 × 1536` 整图中的 `896 × 768` 局部，同时包含浅灰底噪、深灰芯片区、高反差圆孔，以及从中心芯片连向两侧引脚的极细键合线。
+
+<ImageCompare before={board[0].src} after={board[1].src} beforeLabel="原图" afterLabel="去噪后" position={40}
+  caption="封装芯片局部对照（896 × 768），可拖动分界线对比浅灰底噪与芯片内部颗粒。" />
+
+<SyncZoom images={board} zoom={4}
+  points={[{ label: '圆孔', x: 444, y: 268 }, { label: '浅灰背景', x: 448, y: 112 }, { label: '暗区', x: 448, y: 480 }]}
+  caption="4× 同步放大对照：可切换查看圆孔过渡带、浅灰背景与中央暗区细线。" />
+
+放大检查可以看到，圆孔黑环轮廓和极细键合线都完整保留了下来。不过实际做固定阈值量测时有一点需要注意：沿上排中间白孔中心线 `y = 268`（`x = 424–463`）数亮像素宽度，阈值取 `200` 时原图和去噪后均为 29 像素；阈值提高到 `250` 时，左边缘 `(431, 268)` 的灰度由 249 变为 254，导致测量值从 26 像素变成 27 像素。
+
+## 2. BGA 焊球阵列与微孔
+
+第二组同样来自 `1536 × 1536` 工业 X 射线原图（截取 `960 × 760`），重点检查高密度焊球边缘、亮色通孔以及外围大量细键合线在去噪后是否出现粘连或变细。
+
+<ImageCompare before={bga[0].src} after={bga[1].src} beforeLabel="原图" afterLabel="去噪后" position={50}
+  caption="BGA 阵列局部对照（960 × 760），覆盖密集焊球、通孔、贴片元件和放射状键合线。" />
+
+<SyncZoom images={bga} zoom={4}
+  points={[{ label: '放射键合线', x: 350, y: 210 }, { label: '焊球与微孔', x: 520, y: 460 }, { label: '暗区器件', x: 780, y: 630 }]}
+  caption="同步放大核对放射状细键合线、焊球内部细节与右下方高吸收器件边缘。" />
+
+在这张纹理更密集的图像里，上方和边缘浅灰区的颗粒噪声明显收敛，斜向细键合线保持连续，焊球和微孔的轮廓没有明显糊边；高吸收暗区器件本身反差高，去噪前后灰度均值变化很小。
+
+## 3. 绕线元件透视图
+
+第三组为 `960 × 680` 的四联绕线元件透视图，特征是大面积均匀亮背景与深色重叠绕线并存，最适合直观看均匀底噪的抑制能力。
+
+<ImageCompare before="/media/image-denoising/coil-input.webp" after="/media/image-denoising/coil-output.webp"
+  beforeLabel="原图" afterLabel="去噪后" position={50}
+  caption="绕线元件局部对照（960 × 680），亮底噪压制幅度明显，重叠绕线边缘保持完整。" />
+
+浅灰亮背景里原本细碎的颗粒基本抹平，同时线圈内部半透明圆柱芯和交叉暗线的层次没有明显发糊。
+
+## 4. 牙科 X 射线牙片
+
+第四组换到 `1200 × 1600` 的真实牙科根尖片（截取 `960 × 760`），用来观察通用去噪在医学影像上的表现——暗背景、牙体内部均质区与下方粗糙骨小梁纹理同时存在。
+
+<ImageCompare before={tooth[0].src} after={tooth[1].src} beforeLabel="原图" afterLabel="去噪后" position={50}
+  caption="牙科 X 射线牙片对照（960 × 760），观察暗区底噪抑制与下方牙槽骨小梁纹理保留。" />
+
+<SyncZoom images={tooth} zoom={4}
+  points={[{ label: '根管边界', x: 470, y: 420 }, { label: '牙槽骨小梁', x: 640, y: 620 }, { label: '暗背景区', x: 80, y: 560 }]}
+  caption="4× 同步放大：切换观察根管充填边界、牙槽骨小梁与左侧暗背景。" />
+
+从局部放大能看出：左侧暗背景和牙冠/牙根内部颗粒感有所收敛，根管高亮充填体与牙根轮廓清楚；但右下方的细密骨小梁在强去噪下会变得偏柔和，说明对医学牙片不能盲目追求平坦区极低标准差，仍要兼顾骨纹理清晰度。
+
+## 四组样本平坦区量化对照
+
+在各图避开强边缘的 `64 × 64` 区域上统计 8 位灰度均值与标准差（灰度按 `0.299R + 0.587G + 0.114B` 取整，标准差按全部 4096 像素计算）：
+
+| 样本与取样区（左上角坐标） | 灰度均值（原图 → 去噪后） | 标准差（原图 → 去噪后） | 标准差降幅 |
+| --- | ---: | ---: | ---: |
+| 封装芯片 · 浅灰背景 `(416, 80)` | 228.63 → 229.94 | 2.62 → 0.72 | −72.5% |
+| 封装芯片 · 中央暗区 `(416, 448)` | 86.21 → 86.31 | 3.14 → 1.14 | −63.7% |
+| BGA 阵列 · 亮背景 `(176, 16)` | 254.44 → 253.81 | 2.06 → 1.19 | −42.5% |
+| 绕线元件 · 亮背景 `(240, 48)` | 246.38 → 247.97 | 1.57 → 0.26 | −83.7% |
+| 牙科牙片 · 暗背景 `(16, 592)` | 10.33 → 10.53 | 4.24 → 3.29 | −22.3% |
+
+从五组平坦区统计看，均匀工业背景的噪声标准差可压低 42%–84%，均值漂移在 1.6 个灰度级以内；实际使用时，去噪图适合辅助跟踪弱线和排查背景缺陷，而依赖固定灰度阈值的尺寸量测或牙科骨纹理细节复核，仍建议保留原图并排对照。
+
+原始测试文件：封装芯片 [原图](/media/image-denoising/board-input.webp) / [去噪](/media/image-denoising/board-output.webp) · BGA [原图](/media/image-denoising/bga-input.webp) / [去噪](/media/image-denoising/bga-output.webp) · 绕线 [原图](/media/image-denoising/coil-input.webp) / [去噪](/media/image-denoising/coil-output.webp) · 牙片 [原图](/media/image-denoising/tooth-input.webp) / [去噪](/media/image-denoising/tooth-output.webp)。

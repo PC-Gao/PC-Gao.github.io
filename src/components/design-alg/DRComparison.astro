@@ -1,0 +1,168 @@
+---
+import { drSamples as samples, strengthLevels } from '../../lib/dr-samples';
+import ImageFrame from '../media/ImageFrame.astro';
+---
+{samples.length > 0 && (
+  <ImageFrame mode="series" label="DR 图像增强三档强度对比" zoom={1}>
+    <div slot="controls" class="dr-controls" data-dr-controls>
+      <div class="iv-models" role="group" aria-label="选择样本">
+        <span>样本</span>
+        {samples.map(({ id }, index) => (
+          <button type="button" data-index={index} aria-label={'样本 ' + id}>{id}</button>
+        ))}
+      </div>
+      <span class="dr-sep" aria-hidden="true"></span>
+      <div class="iv-models dr-strength" role="group" aria-label="选择算法强度">
+        <span>强度</span>
+        {strengthLevels.map(({ key, label }) => (
+          <button type="button" data-strength={key} data-strength-label={label} aria-pressed={key === 'med' ? 'true' : 'false'}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+    {samples.map(({ id, original, oldLevels, newLevels }) => (
+      <div class="iv-series" role="group" aria-label={'样本 ' + id} data-dr-series>
+        <div>
+          <div class="label">默认显示</div>
+          <div class="iv-window">
+            <img src={original} width="1200" height="1600" alt={`样本 ${id} · 默认显示`}
+                 loading="lazy" decoding="async" draggable="false" />
+          </div>
+        </div>
+        <div>
+          <div class="label" data-role-label="old">老算法 · 中</div>
+          <div class="iv-window">
+            <img
+              src={oldLevels.med}
+              data-role-img="old"
+              data-src-low={oldLevels.low}
+              data-src-med={oldLevels.med}
+              data-src-high={oldLevels.high}
+              data-sample={id}
+              width="1200"
+              height="1600"
+              alt={`样本 ${id} · 老算法（中）`}
+              loading="lazy"
+              decoding="async"
+              draggable="false"
+            />
+          </div>
+        </div>
+        <div>
+          <div class="label" data-role-label="new">新算法 · 中</div>
+          <div class="iv-window">
+            <img
+              src={newLevels.med}
+              data-role-img="new"
+              data-src-low={newLevels.low}
+              data-src-med={newLevels.med}
+              data-src-high={newLevels.high}
+              data-sample={id}
+              width="1200"
+              height="1600"
+              alt={`样本 ${id} · 新算法（中）`}
+              loading="lazy"
+              decoding="async"
+              draggable="false"
+            />
+          </div>
+        </div>
+      </div>
+    ))}
+  </ImageFrame>
+)}
+
+<script>
+  for (const controls of document.querySelectorAll<HTMLElement>('[data-dr-controls]')) {
+    const viewer = controls.closest('image-inspector');
+    if (!viewer) continue;
+    const strengthButtons = Array.from(controls.querySelectorAll<HTMLButtonElement>('[data-strength]'));
+    const seriesList = Array.from(viewer.querySelectorAll<HTMLElement>('[data-dr-series]'));
+
+    const applyStrength = (key: 'low' | 'med' | 'high', label: string) => {
+      for (const btn of strengthButtons) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.strength === key));
+      }
+      const attr = `src${key[0].toUpperCase()}${key.slice(1)}` as 'srcLow' | 'srcMed' | 'srcHigh';
+      for (const series of seriesList) {
+        const oldLabel = series.querySelector<HTMLElement>('[data-role-label="old"]');
+        const newLabel = series.querySelector<HTMLElement>('[data-role-label="new"]');
+        const oldImg = series.querySelector<HTMLImageElement>('[data-role-img="old"]');
+        const newImg = series.querySelector<HTMLImageElement>('[data-role-img="new"]');
+        if (oldLabel) oldLabel.textContent = `老算法 · ${label}`;
+        if (newLabel) newLabel.textContent = `新算法 · ${label}`;
+        if (oldImg && oldImg.dataset[attr]) {
+          oldImg.src = oldImg.dataset[attr]!;
+          oldImg.alt = `样本 ${oldImg.dataset.sample} · 老算法（${label}）`;
+        }
+        if (newImg && newImg.dataset[attr]) {
+          newImg.src = newImg.dataset[attr]!;
+          newImg.alt = `样本 ${newImg.dataset.sample} · 新算法（${label}）`;
+        }
+      }
+    };
+
+    const preloaded = new Set<string>();
+    const preloadStrength = (key: 'low' | 'med' | 'high') => {
+      if (preloaded.has(key)) return;
+      preloaded.add(key);
+      const attr = `src${key[0].toUpperCase()}${key.slice(1)}` as 'srcLow' | 'srcMed' | 'srcHigh';
+      for (const series of seriesList) {
+        for (const role of ['old', 'new']) {
+          const img = series.querySelector<HTMLImageElement>(`[data-role-img="${role}"]`);
+          const url = img?.dataset[attr];
+          if (url) {
+            const loader = new Image();
+            loader.src = url;
+          }
+        }
+      }
+    };
+
+    for (const [idx, btn] of strengthButtons.entries()) {
+      const key = (btn.dataset.strength || 'med') as 'low' | 'med' | 'high';
+      const label = btn.dataset.strengthLabel || '中';
+      btn.addEventListener('pointerenter', () => preloadStrength(key));
+      btn.addEventListener('focus', () => preloadStrength(key));
+      btn.addEventListener('click', () => applyStrength(key, label));
+      btn.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        const nextBtn = strengthButtons[(idx + (event.key === 'ArrowRight' ? 1 : -1) + strengthButtons.length) % strengthButtons.length];
+        nextBtn.focus();
+        nextBtn.click();
+      });
+    }
+  }
+</script>
+
+<style>
+  .dr-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.75rem;
+    min-width: 0;
+  }
+  .iv-models span { margin-right: 6px; color: var(--muted); }
+  .dr-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--line);
+  }
+  .iv-series { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; background: var(--line); }
+  .iv-series[aria-hidden="true"] { display: none; }
+  .label { text-align: center; font-weight: 500; padding: 10px 0; background: var(--paper); border-top: 1px solid var(--line); }
+  .iv-window { overflow: hidden; background: #171717; }
+  .iv-window img { transform-origin: var(--iv-x) var(--iv-y); transform: scale(var(--iv-scale, 1)); }
+  :global([data-zoomed]) .iv-window { cursor: grab; touch-action: none; }
+  :global([data-zoomed]) .iv-window:active { cursor: grabbing; }
+  :global([data-expanded]) .iv-series { width: min(100%, calc((100dvh - 160px) * 2.25)); margin: auto; }
+  :global(.image-viewer [data-expanded]:has([data-dr-series]) .iv-stage) { overflow: auto; }
+  @media (max-width: 560px) {
+    .dr-sep { display: none; }
+    .iv-series { gap: 1px; }
+    .label { padding: 7px 0; font-size: 13px; }
+  }
+</style>

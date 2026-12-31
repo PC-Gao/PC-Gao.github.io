@@ -1,0 +1,44 @@
+---
+import PortfolioHome from '../components/PortfolioHome.astro';
+import Icon from '../components/Icon.astro';
+import Mosaic from './Mosaic.astro';
+import Chooser from './Chooser.astro';
+
+const study = {
+  title: '从二维分割到三维重建', description: '拖动分隔线对照十组标注与推理结果，再旋转三维牙列，观察正面视图里被遮住的牙齿。',
+  url: '/imaging.html', cover: '/samples/volume-result.png',
+};
+---
+<PortfolioHome extraProject={study}>
+  <script slot="head" is:inline>
+    (() => {
+      const query = new URLSearchParams(location.search);
+      const root = document.documentElement;
+      let preset = query.get('preset')?.toLowerCase();
+      if (!preset && query.has('edit')) {
+        try { preset = localStorage.getItem('pc-portfolio'); } catch {}
+      }
+      if (/^[ab]{4}$/.test(preset)) {
+        root.dataset.layout = preset[0];
+        root.dataset.scene = preset[1];
+        root.dataset.action = preset[2];
+        root.dataset.frame = preset[3];
+      }
+      const layout = query.get('layout')?.toLowerCase();
+      if (layout === 'a' || layout === 'b') root.dataset.layout = layout;
+    })();
+  </script>
+  <a slot="announcement" href={study.url} class="announcement">
+    <span>专题</span>{study.title}<Icon name="arrow" size={15} />
+  </a>
+  <span slot="personal" class="personal">Hi, I’m PC Gao.</span>
+  <Fragment slot="actions">
+    <p class="subtitle">我做图像处理，也写桌面工具。</p>
+    <div class="actions">
+      <a href="#work" class="pill primary">浏览项目</a>
+      <a href="/writing.html" class="pill secondary">阅读文章</a>
+    </div>
+  </Fragment>
+  <Mosaic slot="mosaic" />
+  <Chooser />
+</PortfolioHome>

@@ -1,0 +1,121 @@
+---
+// Five-second samples in units of 10,000: single, area and periodic hits on
+// the primary target, then area hits on other targets.
+const samples = [
+  [28, 12, 5, 0], [35, 18, 5, 0], [26, 15, 5, 0], [31, 15, 5, 0],
+  [17, 9, 2, 88], [11, 6, 3, 165], [13, 7, 3, 141], [19, 8, 2, 86],
+  [66, 14, 5, 0], [57, 13, 5, 0], [63, 12, 5, 0], [82, 13, 5, 0],
+];
+const periods = ['0–20 秒', '20–40 秒', '40–60 秒'];
+const summaries = [true, false].map(includeOthers => {
+  const hits = samples.map(([direct, area, periodic, others]) =>
+    [direct, area + (includeOthers ? others : 0), periodic]);
+  return [-1, 0, 1, 2].map(index => {
+    const selected = index < 0 ? hits : hits.slice(index * 4, index * 4 + 4);
+    const totals = selected[0].map((_, i) => selected.reduce((sum, row) => sum + row[i], 0));
+    const total = totals.reduce((sum, value) => sum + value, 0);
+    const dps = Number((total / (selected.length * 5)).toFixed(2));
+    return { total, dps, shares: totals.map(n => Math.round(n / total * 100)) };
+  });
+});
+const initial = summaries[0][0];
+---
+<figure class="replay" data-summaries={JSON.stringify(summaries)}>
+  <figcaption>战斗复盘 <span>60 秒 · 模拟数据</span></figcaption>
+  <div class="toolbar">
+    <div role="group" aria-label="伤害目标">
+      {['全部目标', '仅首领'].map((target, i) => (
+        <button type="button" data-target={i} aria-pressed={i === 0}>{target}</button>
+      ))}
+    </div>
+    <button type="button" data-period="0" aria-pressed="true">全场</button>
+  </div>
+  <div class="chart" role="group" aria-label="选择复盘时间段">
+    {periods.map((label, index) => (
+      <button type="button" data-period={index + 1} aria-pressed="false">
+        <span class="columns" aria-hidden="true">
+          {samples.slice(index * 4, index * 4 + 4).map(([direct, area, periodic, others]) => (
+            <span class="bar" style={`--primary:${(direct + area + periodic) / 2}%; --rest:${others / 2}%`}></span>
+          ))}
+        </span>
+        {label}
+      </button>
+    ))}
+  </div>
+  <div class="legend">每柱 5 秒 <span>首领</span><span>其他目标</span></div>
+  <div class="summary" aria-live="polite" aria-atomic="true">
+    <span>有效伤害 <strong data-total>{initial.total}</strong> 万</span>
+    <span>平均每秒 <strong data-dps>{initial.dps}</strong> 万</span>
+  </div>
+  {['单体技', '范围技', '持续效果'].map((label, i) => (
+    <div class="skill">
+      {label}
+      <span><i style={`width:${initial.shares[i]}%`}></i></span>
+      <output>{initial.shares[i]}%</output>
+    </div>
+  ))}
+</figure>
+<script>
+  for (const view of document.querySelectorAll<HTMLElement>('.replay[data-summaries]')) {
+    const data: { total: number; dps: number; shares: number[] }[][] = JSON.parse(view.dataset.summaries!);
+    let target = 0;
+    let period = 0;
+    const controls = view.querySelectorAll('button');
+    for (const button of controls) {
+      button.onclick = () => {
+        target = Number(button.dataset.target ?? target);
+        period = Number(button.dataset.period ?? period);
+        for (const control of controls) {
+          const active = control.dataset.target !== undefined
+            ? Number(control.dataset.target) === target : Number(control.dataset.period) === period;
+          control.setAttribute('aria-pressed', String(active));
+        }
+        view.classList.toggle('primary', target === 1);
+        view.classList.toggle('partial', period > 0);
+        const { total, dps, shares } = data[target][period];
+        view.querySelector('[data-total]')!.textContent = String(total);
+        view.querySelector('[data-dps]')!.textContent = String(dps);
+        view.querySelectorAll('.skill').forEach((row, i) => {
+          row.querySelector('i')!.style.width = shares[i] + '%';
+          row.querySelector('output')!.value = shares[i] + '%';
+        });
+      };
+    }
+  }
+</script>
+<style>
+  .replay {
+    --rest-color: color-mix(in srgb, var(--muted) 48%, var(--paper));
+    margin-block: 32px; padding: clamp(14px, 3vw, 30px); font-size: 14px;
+    line-height: 1.5; border: 1px solid var(--line); border-radius: 14px;
+    font-variant-numeric: tabular-nums; color: var(--muted);
+  }
+  figcaption, .toolbar, .summary, .legend { display: flex; align-items: center; flex-wrap: wrap; }
+  figcaption, .toolbar { justify-content: space-between; gap: 8px; }
+  figcaption { color: var(--ink); font-size: 19px; font-weight: 600; }
+  figcaption span, .legend { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .toolbar { margin: 18px 0; }
+  button { border-radius: 7px; min-height: 38px; }
+  .toolbar button { padding: 5px 13px; }
+  button:hover { color: var(--accent); background: var(--panel); }
+  .toolbar [aria-pressed="true"] { color: var(--paper); background: var(--ink); }
+  .chart { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .chart button { padding: 0 0 8px; font-size: 13px; }
+  .chart [aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 600; }
+  .columns { display: flex; height: 145px; gap: 5%; margin-bottom: 8px; padding: 0 5%; border-bottom: 1px solid var(--line); }
+  .bar { flex: 1; display: flex; flex-direction: column; justify-content: end; }
+  .bar::after, .bar::before { content: ""; display: block; }
+  .bar::after { height: var(--primary); background: var(--accent); }
+  .bar::before { height: var(--rest); background: var(--rest-color); }
+  .primary .bar::before, .primary .legend span:last-child { visibility: hidden; }
+  .partial [aria-pressed="false"] .columns { opacity: .36; }
+  .legend { gap: 16px; margin: 8px 0 18px; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; background: var(--accent); margin-right: 5px; }
+  .legend span:last-child::before { background: var(--rest-color); }
+  .summary { border-top: 1px solid var(--line); padding: 16px 0 10px; gap: 8px 5%; }
+  .summary strong { font-size: clamp(18px, 4vw, 26px); color: var(--ink); }
+  .skill { display: grid; grid-template-columns: 5em 1fr 3.5em; align-items: center; padding: 5px 0; }
+  .skill span { background: var(--panel); height: 7px; }
+  .skill i { display: block; background: var(--ink); height: 100%; }
+  output { text-align: right; }
+</style>

@@ -1,0 +1,277 @@
+/* C · Instrument controls */
+.fx[data-fx="C01"] {
+  --inset: -2px;
+  border-radius: 0;
+  background: #112836;
+  color: #d6f3ff;
+  box-shadow: inset 0 0 0 1px #254759;
+
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    inset-block: var(--inset);
+    width: 12px;
+    border-block: 2px solid #64d5ff;
+    transition: inset .32s cubic-bezier(.2, 1.8, .4, 1);
+  }
+  &::before { left: var(--inset); border-left: 2px solid #64d5ff; }
+  &::after { right: var(--inset); border-right: 2px solid #64d5ff; }
+  &:is(:hover, :focus-visible, .is-playing) {
+    --inset: 5px;
+    background: #174058;
+    box-shadow: inset 0 0 0 1px #3894bd;
+  }
+}
+
+.fx[data-fx="C02"] {
+  overflow: hidden;
+  border: 1px solid #2d756e;
+  border-radius: 6px;
+  color: #d7fffa;
+  background: repeating-linear-gradient(#12332f 0 1px, #0c2929 1px 4px);
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(transparent 40%, #33d5bd45);
+    border-bottom: 1px solid #6affea;
+    box-shadow: 0 0 8px #45d9c8;
+    transform: translateY(-84%);
+  }
+  &:is(:hover, :focus-visible, .is-playing)::before {
+    animation: fx-c-scan .85s ease-in-out infinite alternate;
+  }
+}
+@keyframes fx-c-scan { to { transform: translateY(-8%); } }
+
+.fx[data-fx="C03"] {
+  color: #f2ebff;
+  border-radius: 0;
+
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: #aa97fb;
+    clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
+      calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px,
+      calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px),
+      calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px),
+      calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%,
+      8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+  }
+  &::after {
+    --left: linear-gradient(90deg, #5b3da2 47%, #aa97fb 47% 50%, transparent 50%);
+    --right: linear-gradient(-90deg, #5b3da2 47%, #aa97fb 47% 50%, transparent 50%);
+    inset: 2px;
+    background: var(--left) 100% 0, var(--right) 0 33%, var(--left) 100% 67%, var(--right) 0 100%, #2c2546;
+    background-size: 200% 26%;
+    background-repeat: no-repeat;
+    transition: background-position .45s steps(14);
+  }
+  &:is(:hover, :focus-visible, .is-playing)::after {
+    background-position: 0 0, 100% 33%, 0 67%, 100% 100%;
+  }
+}
+
+.fx[data-fx="C04"] {
+  border: 1px solid #4e83ce;
+  border-radius: 999px;
+  background: #10274b;
+  box-shadow: inset 0 0 14px #2870dc30;
+
+  &::before {
+    content: "";
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ecfcff;
+    box-shadow: 0 0 5px #6aeaff, 0 0 13px 2px #1686fd;
+    offset-path: border-box;
+    offset-distance: 8%;
+  }
+  &:is(:hover, :focus-visible, .is-playing) {
+    background: #163663;
+    &::before { animation: fx-c-orbit 1.45s linear infinite; }
+  }
+}
+@keyframes fx-c-orbit { to { offset-distance: 108%; } }
+
+.fx[data-fx="C05"] {
+  gap: 9px;
+  border: 1px solid #315d42;
+  border-radius: 3px;
+  background: #091a14;
+  color: #96f4b2;
+  letter-spacing: .06em;
+
+  & .fx-arrow { display: none; }
+  &::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-block-start: 2px solid;
+    border-right: 2px solid;
+    transform: rotate(45deg);
+  }
+  &::after { content: ""; width: 7px; height: 16px; background: currentColor; }
+  &:is(:hover, :focus-visible, .is-playing) {
+    text-shadow: 0 0 9px #5ddd8c99;
+    box-shadow: inset 0 0 0 1px currentColor;
+    &::after { animation: fx-c-cursor .75s steps(2, jump-none) infinite; }
+  }
+}
+@keyframes fx-c-cursor { to { opacity: 0; } }
+
+.fx[data-fx="C06"] {
+  color: #291d0d;
+  border-radius: 0;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: repeating-linear-gradient(115deg, #55340d55 0 3px, transparent 3px 6px)
+      right 5px top / 12px 100% no-repeat #ffc074;
+    clip-path: polygon(14px 0, 100% 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 100%, 0 14px);
+    transition: clip-path .32s, background-color .32s;
+  }
+  &:is(:hover, :focus-visible, .is-playing)::before {
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 100% 100%, 14px 100%, 0 calc(100% - 14px), 0 0);
+    background-color: #ffda95;
+  }
+}
+
+/* D · Tactile surfaces */
+.fx[data-fx="D01"] {
+  height: 44px;
+  transform: translateY(-3px);
+  border: 1px solid #f9fbff;
+  background: linear-gradient(#fff, #e2e6eb);
+  color: #242d37;
+  box-shadow: 0 2px #c0c8d1, 0 6px #788593, 0 7px 0 1px #050d1c, 0 9px 8px #0006;
+  transition-duration: .14s;
+
+  &:is(:hover, :focus-visible, .is-playing) {
+    transform: translateY(1px);
+    box-shadow: 0 1px #c0c8d1, 0 2px #788593, 0 3px 0 1px #050d1c, 0 4px 5px #0006;
+  }
+  &:active { transform: translateY(3px); box-shadow: 0 1px 0 1px #050d1c; }
+}
+
+.fx[data-fx="D02"] {
+  border: 2px solid #0b1716;
+  border-radius: 0;
+  background: #c1f973;
+  color: #0b1716;
+  box-shadow: 4px 4px #e8ffcf;
+  transition-duration: .16s;
+
+  &:is(:hover, :focus-visible, .is-playing) {
+    transform: translate(-3px, -3px);
+    box-shadow: 7px 7px #e8ffcf;
+  }
+  &:active { transform: translate(4px, 4px); box-shadow: 0 0 #e8ffcf; }
+}
+
+.fx[data-fx="D03"] {
+  --rivet: #555f67 1px, #eef8ff 2px, transparent 2.5px;
+  overflow: hidden;
+  border-radius: 5px;
+  color: #111d25;
+  background: radial-gradient(circle at 10px 50%, var(--rivet)),
+    radial-gradient(circle at calc(100% - 10px) 50%, var(--rivet)),
+    repeating-linear-gradient(#fff2 0 1px, #0f263810 1px 3px),
+    linear-gradient(108deg, #99a7b1, #edf2f5 33%, #a4b1bb 70%, #d6dfe6);
+  box-shadow: inset 0 1px 1px #fffe, inset 0 -2px 2px #526477, 0 3px 4px #0006;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, #fffd, transparent 70%);
+    transform: translateX(-85%);
+    transition: transform .65s;
+  }
+  &:is(:hover, :focus-visible, .is-playing)::before { transform: translateX(85%); }
+}
+
+.fx[data-fx="D04"] {
+  border-radius: 999px;
+  background: #293844;
+  color: #d6ffea;
+  box-shadow: inset 0 0 0 1px #51636c;
+
+  & .fx-label { transform: translateX(18px); transition: transform .35s; }
+  & .fx-arrow {
+    position: absolute;
+    left: 5px;
+    width: 38px;
+    height: 38px;
+    padding: 10px;
+    border-radius: 50%;
+    background: #a2ffcf;
+    color: #0f3022;
+    transition: left .35s, transform .35s, background-color .35s, color .35s;
+  }
+  &:is(:hover, :focus-visible, .is-playing) {
+    color: #0d3525;
+    background: #a2ffcf;
+    box-shadow: none;
+    & .fx-label { transform: translateX(-18px); }
+    & .fx-arrow { left: calc(100% - 43px); transform: rotate(45deg); background: #0d3525; color: #fff; }
+  }
+}
+
+.fx[data-fx="D05"] {
+  background: radial-gradient(circle 68px at var(--x, 50%) var(--y, 50%), #bbdbff38, transparent),
+    linear-gradient(130deg, #374a88, #17254a);
+  border: 1px solid #9faeff88;
+  border-radius: 14px;
+  box-shadow: inset 0 1px #fff3, 0 4px 12px #050a2666;
+  transition-duration: .16s;
+
+  &:is(:hover, :focus-visible, .is-playing) {
+    transform: perspective(420px) translate3d(calc(var(--dx, 0) * 7px), calc(var(--dy, 0) * 5px), 12px)
+      rotateX(calc(var(--dy, 0) * -15deg)) rotateY(calc(var(--dx, 0) * 18deg));
+    box-shadow: inset 0 1px #fff6, 0 7px 23px #354eb95e;
+  }
+}
+
+/* Two half-faces hinge at the seam, without moving the hit target. */
+.fx[data-fx="D06"] {
+  background: linear-gradient(#ae4257 50%, #282d3a 50%);
+  border-radius: 6px;
+  color: #fff9f4;
+
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    transition: transform .18s ease-in;
+  }
+  &::before {
+    inset: 0 0 50%;
+    border-radius: 6px 6px 0 0;
+    background: #404654;
+    transform-origin: bottom;
+    transform: perspective(220px) rotateX(0);
+    transition: transform .18s ease-out .18s;
+  }
+  &::after {
+    inset: 50% 0 0;
+    border-radius: 0 0 6px 6px;
+    background: #922f48;
+    transform-origin: top;
+    transform: perspective(220px) rotateX(90deg);
+  }
+  &:is(:hover, :focus-visible, .is-playing) {
+    &::before { transform: perspective(220px) rotateX(-90deg); transition: transform .18s ease-in; }
+    &::after { transform: perspective(220px) rotateX(0); transition: transform .18s ease-out .18s; }
+  }
+}

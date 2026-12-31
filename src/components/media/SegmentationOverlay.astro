@@ -1,0 +1,25 @@
+---
+import ImageFrame from './ImageFrame.astro';
+import { publicImageSizes } from './public-image-sizes';
+
+interface Props {
+  image: string;
+  mask: string;
+  imageLabel?: string;
+  maskLabel?: string;
+  opacity?: number;
+  caption?: string;
+}
+const { image, mask, imageLabel = '原图', maskLabel = '分割结果', opacity = 60, caption } = Astro.props;
+const [imageSize, maskSize] = await publicImageSizes([image, mask]);
+---
+
+<ImageFrame mode="overlay" label="分割叠加" caption={caption}>
+  <label slot="controls" class="iv-opacity">
+    {maskLabel}不透明度
+    <input type="range" min="0" max="100" value={opacity} />
+    <output></output>
+  </label>
+  <img src={image} {...imageSize} loading="lazy" decoding="async" alt={imageLabel} draggable="false" />
+  <img src={mask} {...maskSize} loading="lazy" decoding="async" alt={maskLabel} draggable="false" />
+</ImageFrame>

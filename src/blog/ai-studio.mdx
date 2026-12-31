@@ -1,0 +1,28 @@
+import ImageGallery from "../components/media/ImageGallery.astro"
+
+# AI Studio
+
+> Updated: 2026-12-30（更新日期）
+
+AI Studio 是我用来汇总、对比和测试本地视觉模型的 Windows 桌面工作台，前后迭代过两代版本：
+
+- **第一版（2026-04）**：采用 `Vue 3 + FastAPI + pywebview + SQLite + ONNX Runtime` 快速搭出多任务推理界面，覆盖检测、分割、分类、修复、姿态和旋转框（OBB）六类常见任务。
+- **第二版（2026-12）**：重构为**原生 Qt 桌面应用**，去掉浏览器内核与本地 HTTP 服务，按推理引擎隔离独立 Python 子进程，重点加入跨引擎 2–8 模型图像复原实时混合、RAW16 原始码值保持、配方复用以及独立 CPU/GPU 性能测试。
+
+![AI Studio 第二版原生桌面工作台：左侧素材库、中央双图滑块对比画布、右侧多模型混合与设备控制面板。](/media/ai-studio-v2/studio-native.png)
+
+以下是早期第一版（Vue + pywebview）的界面存档：
+
+<ImageGallery images={[
+  { name: "第一版 · 首页", src: "/blog/ai-studio-assets/home-light.png" },
+  { name: "第一版 · 目标检测", src: "/blog/ai-studio-assets/detect-light.png" },
+  { name: "第一版 · 分割", src: "/blog/ai-studio-assets/seg-light.png" },
+  { name: "第一版 · 图像修复", src: "/blog/ai-studio-assets/restoration-light.png" },
+  { name: "第一版 · 姿态估计", src: "/blog/ai-studio-assets/pose-light.png" },
+]} />
+
+按演进顺序拆分的三篇详细记录：
+
+- [第一版 · 功能介绍（Vue 3 + pywebview）](./image-demo-playground.md)
+- [第一版 · 软件架构](./ai-studio-architecture.md)
+- [第二版 · 原生桌面工作台与多模型复原合成](./ai-studio-v2.mdx)

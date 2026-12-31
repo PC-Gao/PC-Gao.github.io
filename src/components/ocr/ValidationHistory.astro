@@ -1,0 +1,74 @@
+---
+// Correct strings out of 15, using the last validation event in each epoch.
+const counts = [
+  0, 9, 12, 13, 10, 12, 11, 12, 13, 12,
+  13, 13, 13, 12, 12, 12, 12, 13, 13, 12,
+  9, 11, 12, 12, 11, 11, 12, 12, 13, 13,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
+  12, 12, 12, 12, 12, 12, 12, 12, 12, 12,
+];
+const initial = 19;
+const points = counts.map((count, i) => i + ',' + (15 - count)).join(' ');
+---
+<figure class="ocr-history">
+  <div class="chart">
+    <div class="headline">
+      <strong>整串识别正确的图片数</strong>
+      <output for="ocr-epoch">第 19 轮 · 13 / 15（86.67%）</output>
+    </div>
+    <div class="plot">
+      {[0, 5, 10, 15].map(n => <span class="line" style={`bottom:${n / 15 * 100}%`}>{n}</span>)}
+      <svg viewBox="0 0 49 15" preserveAspectRatio="none" role="img"
+           aria-label="最初 15 张验证图：第 1 轮全部错误，第 4 轮有 13 张正确，第 31 至 50 轮均为 12 张正确。">
+        <polygon points={`0,15 ${points} 49,15`} fill="currentColor" opacity="0.07" />
+        <polyline points={points} fill="none" stroke="currentColor" stroke-width="2.5"
+                  stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+      </svg>
+      <span class="marker" style={`left:${(initial - 1) / 49 * 100}%; --count:${counts[initial - 1]}`}></span>
+      {[1, 10, 20, 30, 40, 50].map(n => <span class="tick" style={`left:${(n - 1) / 49 * 100}%`}>{n}</span>)}
+      <input type="range" id="ocr-epoch" min="1" max={counts.length} value={initial}
+             data-counts={counts.join(',')} aria-label="选择训练轮次" />
+    </div>
+  </div>
+  <figcaption>最初 15 张验证图，每轮取最后一次验证结果。点击或拖动曲线查看各轮数据。</figcaption>
+</figure>
+
+<script>
+  for (const chart of document.querySelectorAll('.ocr-history')) {
+    const range = chart.querySelector('input')!;
+    const marker = chart.querySelector<HTMLElement>('.marker')!;
+    const output = chart.querySelector('output')!;
+    const counts = range.dataset.counts!.split(',').map(Number);
+    function showEpoch() {
+      const i = range.valueAsNumber - 1;
+      marker.style.left = i / (counts.length - 1) * 100 + '%';
+      marker.style.setProperty('--count', String(counts[i]));
+      output.value = `第 ${i + 1} 轮 · ${counts[i]} / 15（${(counts[i] / 15 * 100).toFixed(2)}%）`;
+      range.setAttribute('aria-valuetext', output.value);
+    }
+    range.addEventListener('input', showEpoch);
+    showEpoch();
+  }
+</script>
+
+<style>
+  figure { margin: 2rem 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .chart { padding: 16px 22px; border: 1px solid var(--line); border-radius: 12px; }
+  .headline { display: flex; align-items: baseline; gap: 2px 12px; justify-content: space-between; flex-wrap: wrap; }
+  output { color: var(--accent); font-weight: 600; }
+  .plot { position: relative; margin: 23px 10px 34px 28px; height: clamp(138px, 17vw, 210px); color: var(--accent); }
+  svg, input { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  input { appearance: none; cursor: crosshair; opacity: 0; margin: 0; touch-action: pan-y; }
+  input::-webkit-slider-thumb { appearance: none; width: 1px; height: 100%; }
+  input::-moz-range-thumb { width: 1px; border: none; }
+  .plot:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 6px; }
+  .line, .tick { position: absolute; color: var(--muted); font-size: 12px; }
+  .line { width: 100%; height: 0; border-bottom: 1px solid var(--line); text-indent: -28px; line-height: 0; }
+  .tick { top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; }
+  .marker { position: absolute; inset-block: 0; border-left: 1px dashed currentColor; }
+  .marker::after {
+    content: ''; position: absolute; bottom: calc(var(--count) / 15 * 100%); transform: translate(-55%, 50%);
+    width: 10px; height: 10px; background: currentColor; border: 2px solid var(--paper); border-radius: 50%;
+  }
+  figcaption { margin-top: 8px; color: var(--muted); text-align: center; line-height: 1.6; }
+</style>

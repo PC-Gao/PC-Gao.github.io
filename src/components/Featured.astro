@@ -1,0 +1,33 @@
+---
+import { getImage } from 'astro:assets';
+import { earlierProjects } from '../lib/posts';
+import covers from '../assets/covers.png';
+import Icon from './Icon.astro';
+const art = await getImage({ src: covers, width: 960, format: 'webp', quality: 87 });
+---
+<div class="collection">
+  {earlierProjects.slice(0,3).map(({url, title, description}, index) => (
+    <a href={url}>
+      <div class="visual">
+        <img src={art.src} alt="" width="960" height="1440" loading="lazy" style={`top: -${index * 100}%`} />
+      </div>
+      <h3>{title}<Icon name="external" size={20}/></h3>
+      <p>{description}</p>
+    </a>
+  ))}
+</div>
+<style>
+  .collection { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(18px, 2.1vw, 30px); }
+  .visual { aspect-ratio: 1.94; border-radius: 14px; overflow: hidden; position: relative; background: var(--panel); }
+  img { width: 100%; height: 300%; display: block; position: absolute; object-fit: cover; transition: scale .45s; }
+  a:first-child img { transform-origin: center 16.66%; }
+  a:last-child img { transform-origin: center 83.33%; }
+  a:hover img { scale: 1.035; }
+  a:hover h3 { color: var(--accent); }
+  h3 { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 5px; font-size: 26px; letter-spacing: -.025em; }
+  p { color: var(--muted); font-size: 15px; }
+  @media (max-width: 700px) {
+    .collection { grid-template-columns: 1fr; gap: 30px; }
+    h3 { padding: 14px 0 0; font-size: 24px; }
+  }
+</style>

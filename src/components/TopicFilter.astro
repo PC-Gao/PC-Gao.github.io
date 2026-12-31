@@ -1,0 +1,67 @@
+---
+interface Props {
+  label: string;
+  groups: string[];
+  vertical?: boolean;
+}
+const { label, groups, vertical } = Astro.props;
+const topics = [...new Set(groups)];
+---
+<div class:list={['topics', { vertical }]} data-filters role="group" aria-label={label} hidden>
+  {['', ...topics].map(topic => (
+    <button type="button" data-filter={topic} aria-pressed={!topic}>
+      {topic || '全部'}<span>{topic ? groups.filter(item => item === topic).length : groups.length}</span>
+    </button>
+  ))}
+</div>
+<script>
+  const controls = document.querySelector<HTMLElement>('[data-filters]')!;
+  const buttons = Array.from(controls.querySelectorAll('button'));
+  const catalog = document.querySelector<HTMLElement>('[data-catalog]')!;
+  const rows = catalog.querySelectorAll<HTMLElement>('[data-topic]');
+
+  function select(topic: string) {
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.filter === topic));
+    for (const row of rows) row.hidden = !!topic && row.dataset.topic !== topic;
+    catalog.toggleAttribute('data-filtered', !!topic);
+  }
+  function restore() {
+    // Older article breadcrumbs link to /writing.html#工作项目 or #兴趣.
+    let hash = '';
+    try { hash = decodeURIComponent(location.hash.slice(1)); } catch {}
+    const current = buttons.find(button => button.dataset.filter === hash);
+    select(current?.dataset.filter ?? '');
+  }
+  for (const button of buttons) {
+    button.onclick = () => {
+      const topic = button.dataset.filter!;
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      const url = new URL(location.href);
+      url.hash = topic;
+      history.replaceState(history.state, '', url);
+      select(topic);
+      if (catalog.getBoundingClientRect().top < 0) catalog.scrollIntoView({ behavior: 'instant' });
+    };
+  }
+  controls.hidden = false;
+  restore();
+  addEventListener('hashchange', restore);
+</script>
+<style>
+  .topics:not([hidden]) { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 clamp(14px,2.25vw,36px); }
+  button { display: flex; align-items: baseline; gap: 6px; padding-block: 9px; color: var(--muted); font-size: 15px; white-space: nowrap; }
+  button:hover, button[aria-pressed=true] { color: var(--ink); }
+  button[aria-pressed=true] { box-shadow: inset 0 -2px currentColor; font-weight: 600; }
+  span { font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 400; }
+  @media (width > 800px) {
+    .vertical:not([hidden]) { flex-direction: column; }
+    .vertical button { font-size: 18px; gap: 10px; margin-bottom: 8px; }
+    .vertical span { font-size: 13px; }
+  }
+  @media (max-width: 640px) {
+    .topics:not([hidden]) { gap: 0 16px; }
+    button { font-size: 14px; gap: 4px; min-height: 42px; }
+    .topics:not(.vertical) span { display: none; }
+  }
+  @media (max-width: 370px) { .topics:not([hidden]) { column-gap: 10px; } }
+</style>

@@ -1,0 +1,40 @@
+---
+interface Props { review?: boolean }
+const { review = false } = Astro.props;
+const groups = review
+  ? [{ key: 'review', label: '复核样本', count: 2 }]
+  : [
+      { key: 'original', label: '原始图片', count: 3 },
+      { key: 'augmented', label: '增强图片', count: 3 },
+      { key: 'synthetic', label: '合成图片', count: 3 },
+    ];
+---
+<div class:list={['samples', { review }]} role="group" aria-label={review ? '两张标注变更的验证图' : '第一版训练集样例'}>
+  {groups.map(({ key, label, count }) => (
+    <div class="row">
+      <span>{label}</span>
+      {Array.from({ length: count }, (_, i) => (
+        <img src={`/media/ppocrv5/${key}-${i + 1}.png`} alt={`${label} · 样例 ${i + 1}`}
+             width="199" height="61" loading="lazy" decoding="async" />
+      ))}
+    </div>
+  ))}
+</div>
+
+<style>
+  .samples { margin: 1.5rem 0; padding: 16px; background: var(--panel); border-radius: 12px; }
+  .row {
+    display: grid; grid-template-columns: 5em repeat(3, minmax(0, 1fr)); align-items: center;
+    gap: 12px; color: var(--muted); font-size: 14px; line-height: 1.4;
+  }
+  .row + .row { margin-top: 12px; }
+  .review .row { grid-template-columns: 5em repeat(2, minmax(0, 1fr)); }
+  .row img { display: block; width: 100%; }
+  :global(#zoom img[src*="/media/ppocrv5/"]) { width: min(597px, 88vw); }
+  @media (max-width: 620px) {
+    .samples { padding: 12px; }
+    .row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .review .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    span { grid-column: 1 / -1; }
+  }
+</style>

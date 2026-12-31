@@ -1,0 +1,67 @@
+import ImageCompare from "../components/media/ImageCompare.astro"
+import ModelCompare from "../components/media/ModelCompare.astro"
+import SyncZoom from "../components/media/SyncZoom.astro"
+
+export const sample1 = [
+  { name: "Input", src: "/projects/deamnet-assets/noiseimg1.png" },
+  { name: "PyTorch", src: "/projects/deamnet-assets/denoiseimg1.png" },
+  { name: "ncnn", src: "/projects/deamnet-assets/denoiseimg1-ncnn.png" },
+]
+
+export const sample2 = [
+  { name: "Input", src: "/projects/deamnet-assets/noiseimg2.png" },
+  { name: "PyTorch", src: "/projects/deamnet-assets/denoiseimg2.png" },
+  { name: "ncnn", src: "/projects/deamnet-assets/denoiseimg2-ncnn.png" },
+]
+
+export const sample3 = [
+  { name: "Input", src: "/projects/deamnet-assets/cnoiseimg1.jpg" },
+  { name: "PyTorch", src: "/projects/deamnet-assets/cdenoiseimg1.jpg" },
+  { name: "ncnn", src: "/projects/deamnet-assets/cdenoiseimg1-ncnn.png" },
+]
+
+# DeamNet ncnn Windows
+
+DeamNet（CVPR 2021）在 Windows 下的非官方 `ncnn` 简化推理实现，用来验证去噪模型转到 C++ / Vulkan 后的输出一致性和运行耗时。
+
+## 编译环境与调用
+
+- Visual Studio 2019 / 2022
+- NCNN 预编译库
+- OpenCV 4.6.0
+
+编译后直接传图像路径运行：
+
+```bash
+./<xxx.exe> <image-path>
+```
+
+## 灰度图与彩色图对照
+
+下面几组样本把含噪输入、原始 PyTorch 推理结果和移植后的 `ncnn` 输出放在一起，方便检查转换前后是否存在明显偏差。
+
+<ImageCompare before={sample1[0].src} after={sample1[2].src} beforeLabel="Input" afterLabel="ncnn" caption="灰度样本 1：拖动分界线对比去噪前后。" />
+
+<ModelCompare images={sample1} difference caption="灰度样本 1：切换 PyTorch / ncnn 后端，或查看两者的像素差值。" />
+
+<SyncZoom images={sample2} caption="灰度样本 2：拖动选框同步放大局部纹理。" />
+
+<ModelCompare images={sample3} caption="彩色样本：输入、PyTorch 与 ncnn 输出对照。" />
+
+## 运行耗时
+
+在 `AMD Ryzen 5 5600G` 上以 Gray25 灰度模型测得的耗时（单位：秒）：
+
+| 分辨率 | CPU | 核显 + Vulkan |
+| --- | ---: | ---: |
+| 256 × 256 (Gray) | 4.63 | 1.80 |
+| 512 × 512 (Gray) | 18.35 | 3.72 |
+| 1200 × 1600 (Gray) | Run failed | 24.41 |
+
+核显走 Vulkan 比纯 CPU 快不少，但 `1200 × 1600` 下 CPU 侧直接运行失败、Vulkan 耗时也超过 24 秒，大图落地还是需要做分块推理。
+
+## 参考与链接
+
+- 论文：Ren et al., *Adaptive Consistency Prior Based Deep Network for Image Denoising*, CVPR 2021
+- 技术栈：C++ · ncnn · Vulkan · OpenCV
+- GitHub：[PC-Gao/DeamNet-ncnn-windows](https://github.com/PC-Gao/DeamNet-ncnn-windows)

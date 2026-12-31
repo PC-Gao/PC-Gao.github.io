@@ -1,0 +1,41 @@
+---
+import { initial } from './effects';
+import './effects.css';
+import './instrument.css';
+import './fluid.css';
+
+interface Props { id?: string; href?: string; label?: string; }
+const { id = initial, href, label = '查看专题' } = Astro.props;
+const Tag = href ? 'a' : 'button';
+---
+<Tag class="fx" data-fx={id} href={href} type={href ? undefined : 'button'} aria-label={label}>
+  <span class="fx-label" data-text={label} aria-hidden="true">{[...label].map(char => <span>{char}</span>)}</span>
+  <svg class="fx-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 19 19 5M6 5h13v13" />
+  </svg>
+</Tag>
+<script>
+  import { selected } from './effects';
+  function sync() {
+    for (const link of document.querySelectorAll<HTMLElement>('a.fx')) link.dataset.fx = selected();
+  }
+  sync();
+  window.addEventListener('pageshow', sync);
+  window.addEventListener('storage', sync);
+  for (const fx of document.querySelectorAll<HTMLElement>('.fx')) {
+    function track(x: number, y: number) {
+      fx.style.setProperty('--x', x * 100 + '%');
+      fx.style.setProperty('--y', y * 100 + '%');
+      fx.style.setProperty('--dx', String(2*x-1));
+      fx.style.setProperty('--dy', String(2*y-1));
+    }
+    const point = (e: PointerEvent) => {
+      const rect = fx.getBoundingClientRect();
+      const clamp = (value: number) => Math.max(0, Math.min(1, value));
+      track(clamp((e.clientX-rect.left)/rect.width), clamp((e.clientY-rect.top)/rect.height));
+    };
+    fx.addEventListener('pointermove', point);
+    fx.addEventListener('pointerdown', point);
+    fx.addEventListener('pointerleave', () => track(.5,.5));
+  }
+</script>

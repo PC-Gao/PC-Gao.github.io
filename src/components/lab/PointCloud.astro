@@ -1,0 +1,54 @@
+<figure class="cloud">
+  <div class="view">
+    <img src="/samples/volume-result.png" alt="三维牙列分区图" />
+    <canvas tabindex="0" aria-label="三维牙列。拖动或用方向键旋转，Home 键复位" hidden></canvas>
+    <div class="axes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <figcaption hidden>
+    <span>拖动旋转</span>
+    <button type="button" data-mode="cloud" aria-pressed="true">点云</button>
+    <button type="button" data-mode="contour" aria-pressed="false">分层</button>
+    <button type="button" data-mode="color" aria-pressed="false">分区</button>
+    <button type="button" class="reset" title="复位" aria-label="复位视角">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>
+      </svg>
+    </button>
+  </figcaption>
+</figure>
+<script>
+  import { mountCloud } from './point-cloud';
+  const root = document.querySelector<HTMLElement>('.cloud')!;
+  mountCloud(root).catch(() => {
+    root.querySelector('canvas')!.hidden = true;
+    root.querySelector('img')!.hidden = false;
+    root.querySelector('figcaption')!.hidden = true;
+  });
+</script>
+<style>
+  .cloud { position: relative; isolation: isolate; color: #a8c9e8; }
+  .cloud::before {
+    position: absolute; inset: -10% -8% -5%; content: ''; z-index: -2; pointer-events: none;
+    background: radial-gradient(ellipse closest-side, #125b9866, #10387340 65%, transparent);
+  }
+  :global(html:not([data-theme=dark])) .cloud { background: #0b1728; border-radius: 18px; padding: 15px; overflow: hidden; }
+  .view { position: relative; aspect-ratio: 1.48; }
+  .view::before {
+    position: absolute; inset: 0; content: ''; z-index: -1;
+    background-image: linear-gradient(#83c4ff18 1px, transparent 1px), linear-gradient(90deg,#83c4ff18 1px, transparent 1px);
+    background-size: 34px 34px; mask-image: radial-gradient(ellipse, black, #0007 65%, transparent 90%);
+  }
+  img, canvas { width: 100%; height: 100%; position: absolute; object-fit: contain; }
+  canvas { cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .axes { position: absolute; inset: 6% 4%; pointer-events: none; opacity: .64; }
+  i { position: absolute; width: 13px; height: 13px; background: linear-gradient(#82b7e7 0 0) center / 100% 1px no-repeat, linear-gradient(#82b7e7 0 0) center / 1px 100% no-repeat; }
+  i:nth-child(even) { right: 0; }
+  i:nth-child(n+3) { bottom: 0; }
+  figcaption:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; }
+  span { color: #8ba6c3; margin-right: 8px; }
+  button { min-width: 44px; min-height: 34px; border-radius: 5px; }
+  button[aria-pressed=true], button:hover { background: #21456a88; color: #bde9ff; }
+  .reset { display: grid; place-items: center; }
+  @media (max-width: 740px) { .cloud::before { inset: -3% -4%; } }
+</style>

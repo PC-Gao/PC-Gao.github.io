@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <path id="petal" d="M37 31C29 9 55-7 67 10C60 12 53 19 51 30L49 39Z"/>
+  </defs>
+  <use href="#petal" fill="#125aff"/>
+  <use href="#petal" fill="#269df8" transform="rotate(45 50 50)"/>
+  <use href="#petal" fill="#10c1b5" transform="rotate(90 50 50)"/>
+  <use href="#petal" fill="#2cb66a" transform="rotate(135 50 50)"/>
+  <use href="#petal" fill="#ffba23" transform="rotate(180 50 50)"/>
+  <use href="#petal" fill="#ff7324" transform="rotate(225 50 50)"/>
+  <use href="#petal" fill="#f53557" transform="rotate(270 50 50)"/>
+  <use href="#petal" fill="#a942dc" transform="rotate(315 50 50)"/>
+</svg>

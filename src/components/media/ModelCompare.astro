@@ -1,0 +1,26 @@
+---
+import ImageFrame, { type ViewerImage } from './ImageFrame.astro';
+import { publicImageSizes } from './public-image-sizes';
+
+interface Props {
+  images: ViewerImage[];
+  initial?: number;
+  difference?: boolean;
+  caption?: string;
+}
+const { images, initial, difference = false, caption } = Astro.props;
+const sizes = await publicImageSizes(images.map(image => image.src));
+const showDiff = difference && images.length >= 2;
+---
+
+<ImageFrame mode="model" label="模型对比" caption={caption} initial={initial} zoom={1}>
+  <div slot="controls" class="iv-models" role="group" aria-label="选择图像">
+    {images.map(({ name }, i) => <button type="button" data-index={i}>{name}</button>)}
+    {showDiff && <button type="button" data-index={images.length}>
+      差值 · {images.at(-2)?.name} / {images.at(-1)?.name}
+    </button>}
+  </div>
+  {images.map(({ name, src, alt }, i) => (
+    <img src={src} {...sizes[i]} alt={alt ?? name} loading="lazy" decoding="async" draggable="false" />
+  ))}
+</ImageFrame>

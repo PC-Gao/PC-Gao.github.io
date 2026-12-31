@@ -1,0 +1,127 @@
+.fx {
+  --x: 50%; --y: 50%; --dx: 0; --dy: 0;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-width: 150px;
+  height: 48px;
+  padding: 0 21px;
+  font: 600 15px/1 var(--sans);
+  white-space: nowrap;
+  color: #edf5ff;
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .25s, background-color .25s, color .25s, box-shadow .25s;
+
+  &::before, &::after, & .fx-label::before, & .fx-label::after { pointer-events: none; box-sizing: border-box; }
+  &:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+  &:active { scale: .96; }
+}
+.fx-label, .fx-arrow { position: relative; pointer-events: none; }
+
+/* A. Quiet movements, driven by the arrow and the outline. */
+.fx[data-fx="A01"] {
+  background: #3269e8;
+  overflow: hidden;
+  & .fx-arrow { filter: drop-shadow(-34px 34px white); transition: transform .32s; }
+  &:is(:hover,:focus-visible,.is-playing) { background: #235bdf; }
+  &:is(:hover,:focus-visible,.is-playing) .fx-arrow { transform: translate(34px,-34px); }
+}
+.fx[data-fx="A02"] {
+  color: #101726; background: #fafbff; gap: 18px; padding-right: 0; border-radius: 5px;
+  & .fx-arrow { box-sizing: content-box; padding: 15px; border-left: 1px solid #c3cddd; transition: .3s; }
+  &:is(:hover,:focus-visible,.is-playing) { color: white; background: #1d3049; box-shadow: inset 0 0 0 1px #48658b; }
+  &:is(:hover,:focus-visible,.is-playing) .fx-arrow { background: #c9edff; color: #0f2238; border-radius: 0 5px 5px 0; }
+}
+.fx[data-fx="A03"] {
+  min-width: 124px; padding: 0 8px; gap: 20px; color: #cef1ff;
+  &::before, &::after { content: ''; position: absolute; inset: auto 6px 3px; height: 1px; background: #466177; }
+  &::after { background: #74d9ff; scale: 0 1; transform-origin: left; transition: scale .35s; }
+  & .fx-arrow { transition: translate .35s; }
+  &:is(:hover,:focus-visible,.is-playing)::after { scale: 1; }
+  &:is(:hover,:focus-visible,.is-playing) .fx-arrow { translate: 4px -4px; }
+}
+html[data-studio]:not([data-theme=dark]) a.fx:is([data-fx="A03"],[data-fx="F02"]) { color: #174274; }
+.fx[data-fx="A04"] {
+  border-radius: 30px;
+  padding-inline: 27px 8px;
+  color: #ffffff;
+  background: #213048;
+  gap: 18px;
+  &::before { content: ''; position: absolute; inset: 7px 7px 7px auto; border-radius: 50px; width: 34px; background: #d4f9dd; z-index: -1; transition: width .35s; }
+  & .fx-arrow { width: 32px; color: #11221b; }
+  &:is(:hover,:focus-visible,.is-playing)::before { width: calc(100% - 14px); }
+  &:is(:hover,:focus-visible,.is-playing) { color: #11221b; }
+}
+.fx[data-fx="A05"] {
+  color: #dddfff; background: #1b2037;
+  border: 1px dashed #929ddc;
+  &::before { content: ''; position: absolute; inset: -6px; opacity: 0; border-radius: inherit; border: 1px solid; transition: .3s; }
+  &:is(:hover,:focus-visible,.is-playing)::before { opacity: 1; inset: -1px; }
+}
+.fx[data-fx="A06"] {
+  color: #b8ffe5; background: #0f2a26; border: 1px solid #287566; border-radius: 30px;
+  &::before { content: ''; width: 7px; height: 7px; background: #72fac8; border-radius: 12px; transition: .3s; }
+  & .fx-arrow { display: none; }
+  &:is(:hover,:focus-visible,.is-playing)::before { width: 19px; box-shadow: 0 0 12px #6cffc9aa; }
+}
+
+/* B. Glass, specular highlights and moving light. */
+.fx[data-fx="B01"] {
+  background: linear-gradient(115deg,#adf1ff,#72bfff 85%);
+  color: #05162b;
+  border: 1px solid #c0f7ff;
+  box-shadow: 0 5px 30px #3684ed30, inset 0 -2px 6px #1659ae39;
+  overflow: hidden;
+  &::before { content: ''; position: absolute; width: 32%; height: 100%; background: linear-gradient(90deg,transparent,#ffffffe0,transparent); transform: translateX(-240%) skewX(-28deg); }
+  &:is(:hover,:focus-visible,.is-playing) { transform: translateY(-2px); box-shadow: 0 4px 29px #3ebfff60; }
+  &:is(:hover,:focus-visible,.is-playing)::before { animation: fx-sheen .8s both; }
+}
+@keyframes fx-sheen { to { transform: translateX(240%) skewX(-28deg); } }
+.fx[data-fx="B02"] {
+  border-radius: 26px;
+  background: linear-gradient(108deg,#cbacff,#6c91ff,#85faff,#90ffcb,#cbacff) 0 0 / 200% 100%;
+  &::before { content: ''; z-index: -1; position: absolute; inset: 1.5px; background: #121727; border-radius: inherit; transition: opacity .35s; }
+  &:is(:hover,:focus-visible,.is-playing) { animation: fx-aurora 1.6s linear infinite; box-shadow: 0 0 22px #6b89ff3d; }
+  &:is(:hover,:focus-visible,.is-playing)::before { opacity: .86; }
+}
+@keyframes fx-aurora { to { background-position: 200% 0; } }
+.fx[data-fx="B03"] {
+  background: radial-gradient(100px at var(--x) var(--y),#fff,#44586d 90%);
+  border-radius: 13px;
+  &::before, &::after { content: ''; z-index: -1; position: absolute; inset: 1px; background: #192839; border-radius: inherit; }
+  &::after { background: radial-gradient(88px at var(--x) var(--y),#95dcff66,transparent); opacity: .2; transition: opacity .25s; }
+  &:is(:hover,:focus-visible,.is-playing)::after { opacity: 1; }
+}
+.fx[data-fx="B04"] {
+  color: #141b3a;
+  border-radius: 5px 18px;
+  background: linear-gradient(115deg,#94dcff,#f2ecff 25%,#95ffe1 40%,#b1c3ff 54%,#ffd0f6 64%,#9de8ff 85%) 64% / 220%;
+  box-shadow: inset 0 1px 1px white;
+  transition: background-position .4s, transform .3s;
+  &:is(:hover,:focus-visible,.is-playing) { background-position: var(--x); transform: perspective(300px) rotateY(calc(var(--dx)*-15deg)) rotateX(-8deg); }
+}
+.fx[data-fx="B05"] {
+  border-radius: 26px; background: linear-gradient(165deg,#33496a,#1b3053 40%,#265575);
+  box-shadow: inset 0 2px 2px #e0ffff90,inset 0 -2px 2px #e0ffff45,0 7px 14px #04081a33;
+  &::before { content: ''; position: absolute; inset: 4px 12px 55%; border-radius: inherit; background: linear-gradient(#ffffff28,transparent); transition: transform .4s; }
+  &:is(:hover,:focus-visible,.is-playing) { box-shadow: inset 0 4px 12px #9beaff77,inset 0 -3px 3px #c4ffff77,0 9px 25px #407abe44; transform: scale(1.04); }
+  &:is(:hover,:focus-visible,.is-playing)::before { transform: translateY(6px) scale(.9); }
+}
+.fx[data-fx="B06"] {
+  overflow: hidden; background: #364267; color: #d8ddff;
+  &::before, &::after { content: ''; position: absolute; z-index: -1; }
+  &::before { width: 130%; aspect-ratio: 1; background: conic-gradient(from 30deg, transparent 20%,#858aff 42%,white 48%,transparent 50% 70%,#6e89ff 92%,white 98%,transparent); }
+  &::after { inset: 2px; border-radius: 7px; background: #151b32; }
+  &:is(:hover,:focus-visible,.is-playing)::before { animation: fx-orbit 1.4s linear infinite; }
+}
+@keyframes fx-orbit { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: reduce) {
+  .fx, .fx *, .fx::before, .fx::after, .fx *::before, .fx *::after { animation: none !important; transition: none !important; }
+}

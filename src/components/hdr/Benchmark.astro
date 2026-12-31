@@ -1,0 +1,37 @@
+---
+const tests = [
+  { label: 'x64 · 内存核心', baseline: 444.264, optimized: 218.466 },
+  { label: 'x86 · 内存核心', baseline: 741.216, optimized: 253.694 },
+  { label: 'x64 · 完整调用', baseline: 707.626, optimized: 459.977 },
+];
+const longest = Math.max(...tests.map(test => test.baseline));
+---
+<figure>
+  <div class="chart">
+    {tests.map(({label, baseline, optimized}) => (
+      <div class="sample">
+        <div class="heading">{label}<strong>{(baseline / optimized).toFixed(2)}×</strong></div>
+        {[baseline, optimized].map((ms, i) => (
+          <div class="row">
+            {i === 0 ? '优化前' : '优化后'}
+            <div><span style={{ width: ms / longest * 100 + '%' }}></span></div>
+            <b>{ms.toFixed(3)} ms</b>
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+  <figcaption>图 2 · 单帧耗时中位数，条形越短越快。倍率为优化前与优化后耗时之比。</figcaption>
+</figure>
+<style>
+  figure { margin: 28px 0; }
+  .chart { padding: clamp(12px, 3vw, 26px); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .sample + .sample { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
+  .heading { display: flex; align-items: center; justify-content: space-between; font-weight: 500; line-height: 1.5; margin-bottom: 8px; }
+  strong { font: 600 23px/1.2 var(--display); color: var(--accent); }
+  .row { display: grid; align-items: center; grid-template-columns: 3.2em 1fr 6.4em; font-size: 14px; color: var(--muted); gap: 10px; }
+  span { display: block; height: 11px; background: var(--muted); border-radius: 2px; }
+  .row:last-child span { background: var(--accent); }
+  b { font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; line-height: 1.6; }
+</style>

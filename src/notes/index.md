@@ -1,5 +1,6 @@
 # Mabinogi Lounge（Mabinogi 水区）
 
-这里专门留给 Mabinogi 相关的日常记录、截图、闲聊和活动笔记。
+记录洛奇（Mabinogi）相关的小工具、解包改造与日常笔记。
 
-目前还没有单独拆出的页面，后面可以继续往这个分区里补内容。
+- [Mabinogi Studio（MabiKavia）：抓包协议监测、伤害分析与技能提醒](../blog/mabinogi-studio.mdx)
+- [mabi-pack2：多盐值适配与批量解包改造](../blog/mabi-pack2.md)

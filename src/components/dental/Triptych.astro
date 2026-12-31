@@ -1,0 +1,118 @@
+---
+import Icon from '../Icon.astro';
+import ImageFrame from '../media/ImageFrame.astro';
+
+interface Sample {
+  path: string;
+  name?: string;
+  size: [number, number];
+  png?: boolean;
+  note: string;
+  detail?: [number, number, 2 | 4 | 8];
+}
+interface Props {
+  title: string;
+  samples: Sample[];
+  startAt?: number;
+  initial?: number;
+  labels?: [string, string, string];
+}
+const { title, startAt = 1, initial = 0, labels = ['原图', '参考标签', '推理结果'] } = Astro.props;
+const samples = Astro.props.samples.map((sample, i) => ({ ...sample, name: sample.name ?? ('测试图' + (startAt + i)) }));
+---
+
+<ImageFrame mode="series" label={title} zoom={1} initial={initial}>
+  <div slot="controls" class="iv-models samples" role="group" aria-label={title}>
+    {samples.length === 1 ? <strong>{samples[0].name}</strong> :
+      samples.map(({ name }, i) => <button type="button" data-index={i}>{name}</button>)}
+  </div>
+  {samples.map(({ path, name, size: [w, h], png, note, detail }) => (
+    <div class="iv-series triptych" data-reset-zoom role="group" aria-label={name} style={`--ratio:${w / h}`}>
+      <div class="columns" role="group" aria-label="单独查看，重复点击恢复三图对照">
+        {labels.map(label => (
+          <button type="button" aria-pressed="false" title="单独查看">
+            {label}<Icon name="external" size={13} />
+          </button>
+        ))}
+      </div>
+      <div class="panels">
+        {['input.' + (png ? 'png' : 'jpg'), 'label.png', 'prediction.png'].map((file, i) => (
+          <div class="iv-window">
+            <img src={`/media/dental/${path}/${file}`} width={w} height={h}
+                 alt={`${title} · ${name} · ${labels[i]}`} loading="lazy" decoding="async" draggable="false" />
+          </div>
+        ))}
+      </div>
+      <div class="observation">
+        {detail && <button type="button" data-detail={detail.join(',')}>
+          <Icon name="search" size={15} />定位细节
+        </button>}
+        <span>{note}</span>
+      </div>
+    </div>
+  ))}
+</ImageFrame>
+
+<script>
+  for (const sample of document.querySelectorAll<HTMLElement>('.triptych')) {
+    const buttons = sample.querySelectorAll<HTMLButtonElement>('.columns button');
+    const panels = sample.querySelectorAll<HTMLElement>('.iv-window');
+    buttons.forEach((button, index) => button.onclick = () => {
+      const single = button.getAttribute('aria-pressed') !== 'true';
+      sample.toggleAttribute('data-single', single);
+      buttons.forEach((tab, i) => {
+        const selected = single && index === i;
+        tab.setAttribute('aria-pressed', String(selected));
+        tab.title = selected ? '返回三图对照' : '单独查看';
+        panels[i].hidden = single && !selected;
+      });
+    });
+  }
+</script>
+
+<style>
+  .triptych[aria-hidden="true"] { display: none; }
+  .triptych { background: #0c1723; width: 100%; }
+  .samples { font-variant-numeric: tabular-nums; }
+  .columns, .panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+  .columns {
+    width: min(100%, calc(max(40dvh, 100dvh - 230px) * var(--ratio) * 3));
+    margin: auto;
+    background: #1d2a38;
+  }
+  [data-single] .columns { width: 100%; }
+  .columns button { gap: 7px; border-radius: 0; color: #e0e8f2; padding: 8px 0; }
+  .columns button:hover { background: #344555; }
+  .columns button[aria-pressed="true"] { background: #cbece6; color: #15312e; }
+  .columns button[aria-pressed="true"] :global(svg) { transform: rotate(180deg); }
+  .panels {
+    width: min(100%, calc(max(40dvh, 100dvh - 230px) * var(--ratio) * 3));
+    margin: auto;
+    background: #344050;
+  }
+  [data-single] .panels {
+    grid-template-columns: 1fr;
+    width: min(100%, calc(max(40dvh, 100dvh - 230px) * var(--ratio)));
+  }
+  .iv-window { background: #0c1723; overflow: hidden; }
+  .iv-window img { transform-origin: var(--iv-x) var(--iv-y); transform: scale(var(--iv-scale, 1)); }
+  :global([data-zoomed]) .iv-window { cursor: grab; touch-action: none; }
+  :global([data-zoomed]) .iv-window:active { cursor: grabbing; }
+  .observation {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    color: var(--ink); background: var(--paper); border-bottom: 1px solid var(--line);
+    line-height: 1.65; font-weight: 400;
+  }
+  .observation button { display: none; flex: none; gap: 5px; border: 1px solid var(--line); color: var(--accent); }
+  :global([data-ready]) .observation button { display: inline-flex; }
+  :global(.image-viewer [data-ready][data-mode="series"]:has(.triptych) .iv-zoom) { position: static; }
+  :global(.image-viewer [data-ready][data-mode="series"]:has(.triptych) .iv-hint) { order: 0; }
+  :global(.image-viewer [data-expanded]:has(.triptych) .iv-stage) { overflow: auto; background: #0c1723; }
+  @media (max-width: 560px) {
+    .columns button, .observation, .samples button { font-size: 13px; }
+    .samples button { padding-inline: 7px; }
+    .columns button { gap: 3px; }
+    .observation { gap: 8px; padding: 8px; }
+    .observation button { padding-inline: 7px; }
+  }
+</style>

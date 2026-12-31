@@ -1,0 +1,37 @@
+---
+import { recentProjects } from '../lib/posts';
+import ProjectArt from './ProjectArt.astro';
+import Icon from './Icon.astro';
+
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+const Heading = compact ? 'h3' : 'h2';
+---
+<div class:list={['recent', { compact }]}>
+  {recentProjects.map(({ url, title, description, stack, cover }) => (
+    <a href={url}>
+      <ProjectArt cover={cover} />
+      <Heading>{title}<Icon name="external" size={20} /></Heading>
+      <p>{description}</p>
+      {!compact && stack && <small>{stack}</small>}
+    </a>
+  ))}
+</div>
+<style>
+  .recent { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 3%; }
+  .compact { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 2%; }
+  h2, h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 0 5px; font-size: clamp(24px, 2.5vw, 32px); letter-spacing: -.025em; }
+  h3 { font-size: clamp(21px, 1.75vw, 24px); padding-top: 15px; }
+  a:hover :is(h2,h3) { color: var(--accent); }
+  p { color: var(--muted); }
+  .compact p { font-size: 15px; text-wrap: pretty; }
+  small { display: block; margin-top: 8px; color: var(--accent); font-size: 14px; }
+  @media (max-width: 1110px) {
+    .compact { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 3%; }
+  }
+  @media (max-width: 630px) {
+    .recent { grid-template-columns: 1fr; row-gap: 32px; }
+    h2, h3 { font-size: 24px; padding-top: 14px; }
+    small { margin-top: 4px; }
+  }
+</style>

@@ -1,0 +1,114 @@
+---
+import { posts } from '../lib/posts';
+import Icon from './Icon.astro';
+---
+<dialog aria-label="搜索文章" id="finder">
+  <form method="dialog">
+    <Icon name="search" size={22} />
+    <input type="search" aria-label="搜索内容" placeholder="搜索项目和文章…" autofocus />
+    <button aria-label="关闭" class="icon"><Icon name="close" /></button>
+  </form>
+  <div class="results">
+    {posts.map(post => <a href={post.url}>{post.title}</a>)}
+    <p hidden role="status">没有找到相关内容</p>
+  </div>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#finder')!;
+  const input = dialog.querySelector('input')!;
+  const items = Array.from(dialog.querySelectorAll('a'));
+  const results = dialog.querySelector('.results')!;
+  const empty = results.querySelector('p')!;
+  function open() {
+    if (dialog.open) {
+      dialog.close();
+      return;
+    }
+    dialog.showModal();
+    input.select();
+  }
+  document.querySelector('#search')!.addEventListener('click', open);
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      open();
+      return;
+    }
+    if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey && !dialog.open) {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.matches('input, textarea, select') || target.isContentEditable)) return;
+      event.preventDefault();
+      open();
+    }
+  });
+  dialog.onclick = event => {
+    if (event.target === dialog) dialog.close();
+  };
+  dialog.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const visible = items.filter(item => !item.hidden);
+    if (!visible.length) return;
+    event.preventDefault();
+    const current = visible.indexOf(document.activeElement as HTMLAnchorElement);
+    if (event.key === 'ArrowDown') {
+      visible[current < visible.length - 1 ? current + 1 : 0].focus();
+    } else if (current <= 0) {
+      input.focus();
+    } else {
+      visible[current - 1].focus();
+    }
+  });
+  input.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing) {
+      event.preventDefault();
+      dialog.querySelector<HTMLAnchorElement>('a:not([hidden])')?.click();
+    }
+  };
+
+  const path = '/pagefind/pagefind.js';
+  interface Hit { data(): Promise<{ url: string }> }
+  interface Engine { search(query: string): Promise<{ results: Hit[] }> }
+  let engine: Promise<Engine> | undefined;
+  let searchTimer = 0;
+
+  function applyMatches(matches: HTMLAnchorElement[]) {
+    items.forEach(item => item.hidden = !matches.includes(item));
+    results.prepend(...matches);
+    empty.hidden = matches.length !== 0;
+    results.scrollTop = 0;
+  }
+
+  input.oninput = () => {
+    const query = input.value.trim().toLowerCase();
+    const titleMatches = items.filter(item => item.textContent?.toLowerCase().includes(query));
+    applyMatches(titleMatches);
+    clearTimeout(searchTimer);
+    if (!query || !import.meta.env.PROD) return;
+    searchTimer = window.setTimeout(async () => {
+      const matches = [...titleMatches];
+      try {
+        engine ??= import(/* @vite-ignore */ path);
+        const { results: hits } = await (await engine).search(query);
+        for (const hit of await Promise.all(hits.slice(0, 40).map(hit => hit.data()))) {
+          const url = new URL(hit.url, location.href).pathname.replace(/\/$/, '/index.html');
+          const link = items.find(item => item.pathname === url);
+          if (link && !matches.includes(link)) matches.push(link);
+        }
+      } catch {
+        engine = undefined;
+      }
+      if (query !== input.value.trim().toLowerCase()) return;
+      applyMatches(matches);
+    }, 140);
+  };
+</script>
+<style>
+  dialog { margin: min(12dvh, 100px) auto; padding: 0; width: min(92%, 600px); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
+  dialog::backdrop { background: #17161170; backdrop-filter: blur(4px); }
+  form { padding: 12px 18px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+  form:focus-within { border-bottom-color: var(--accent); }
+  input { background: none; border: 0; padding: 6px 0; outline: none; flex: 1; min-width: 0; }
+  .results { padding: 8px; max-height: min(54dvh, 76dvh - 68px); overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; }
+  a:not([hidden]), p:not([hidden]) { display: block; padding: 12px; border-radius: 7px; }
+  a:hover, a:focus { background: var(--panel); color: var(--accent); }
+</style>

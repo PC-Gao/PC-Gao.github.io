@@ -1,0 +1,57 @@
+---
+import Site from '../layouts/Site.astro';
+import Mountains from './Mountains.astro';
+import Icon from './Icon.astro';
+import Recent from './Recent.astro';
+import List from './List.astro';
+import { writing } from '../lib/posts';
+---
+<Site>
+  <section class="hero">
+    <div>
+      <h1 lang="en">Exploring the art of<br/><span>image processing.</span></h1>
+      <p>记录图像处理、计算机视觉与工程实践。</p>
+      <div class="actions">
+        <a class="button" href="#projects">浏览项目 <Icon name="down" size={17}/></a>
+        <a class="button secondary" href="/writing.html">阅读文章 <Icon name="arrow" size={17}/></a>
+      </div>
+    </div>
+    <Mountains />
+  </section>
+  <section id="projects">
+    <div class="section-top">
+      <h2>Recent Projects</h2>
+      <a class="more" href="/projects.html">全部项目 <Icon name="arrow" /></a>
+    </div>
+    <Recent compact />
+  </section>
+  <section class="latest">
+    <div class="section-top">
+      <h2>Latest Writing</h2>
+      <a class="more" href="/writing.html">全部文章 <Icon name="arrow" /></a>
+    </div>
+    <List items={writing.slice(0, 5)} />
+  </section>
+</Site>
+<style>
+  .hero { display: grid; grid-template-columns: 49% 51%; align-items: center; padding: clamp(38px, 4vw, 65px) 0 clamp(48px, 4vw, 70px); }
+  h1 {
+    font-size: min(4.65vw, 64px);
+    letter-spacing: -.04em;
+    line-height: 1.13;
+  }
+  h1 span { color: var(--accent); }
+  p { color: var(--muted); font-size: clamp(16px, 1.35vw, 19px); margin-top: 21px; letter-spacing: .025em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
+  #projects { border-top: 1px solid var(--line); padding-top: 41px; }
+  .latest { margin-top: 82px; }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 100%; padding: 46px 0 26px; gap: 22px; }
+    h1 { font-size: min(9.8vw, 64px); }
+    p { margin-top: 14px; font-size: clamp(14px, 3.8vw, 17px); }
+    .actions { gap: 12px; margin-top: 23px; }
+    .button { padding: 10px 17px; gap: 10px; }
+    #projects { padding-top: 29px; }
+    .latest { margin-top: 60px; }
+  }
+</style>

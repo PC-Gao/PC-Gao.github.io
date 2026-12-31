@@ -1,0 +1,100 @@
+---
+import Site from '../layouts/Site.astro';
+import Icon from '../components/Icon.astro';
+import ProjectArt from '../components/ProjectArt.astro';
+import StudyShowcase from '../components/StudyShowcase.astro';
+import TopicFilter from '../components/TopicFilter.astro';
+import { projects } from '../lib/posts';
+
+const topics = ['图像处理', '分割与重建', '桌面工具', '兴趣'];
+const groups = projects.map(item => item.topic).sort((a,b) => topics.indexOf(a) - topics.indexOf(b));
+---
+<Site title="项目" section="Projects">
+  <section class="directory">
+    <div class="section-top">
+      <h1>项目 <span lang="en">Projects</span></h1>
+      <a class="more" href="#catalog">项目索引 <Icon name="down" size={16} /></a>
+    </div>
+    <StudyShowcase />
+    {import.meta.env.PUBLIC_STUDIO && (
+      <a class="study-link" href="/imaging.html">
+        <img width="1450" height="1210" src="/samples/volume-result.png" alt="" />
+        <div>影像专题<h2>从二维分割到三维重建</h2></div>
+        <Icon name="arrow" />
+      </a>
+    )}
+    <section id="catalog" data-catalog aria-labelledby="catalog-title">
+      <div class="catalog-head">
+        <h2 id="catalog-title">项目索引</h2>
+        <TopicFilter label="按方向筛选项目" groups={groups} />
+      </div>
+      <div class="entries">
+        {projects.map(item => (
+          <a href={item.url} class:list={['entry', { illustrated: !!item.cover }]} data-topic={item.topic}>
+            {item.cover && <ProjectArt cover={item.cover} />}
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+            <span>{item.topic}</span>
+            <Icon name="arrow" size={18} />
+          </a>
+        ))}
+      </div>
+    </section>
+  </section>
+</Site>
+<style>
+  #catalog { margin-top: clamp(46px, 5.4vw, 88px); }
+  #catalog[data-filtered] { min-height: calc(100svh - 190px); }
+  .catalog-head, .study-link { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+  .catalog-head { margin-bottom: clamp(24px,2.4vw,40px); }
+  h2 { font-size: clamp(24px,2.4vw,32px); font-weight: 500; letter-spacing: -.024em; }
+  .study-link { justify-content: start; margin-top: 36px; border-block: 1px solid var(--line); padding: 12px 0; color: var(--muted); font-size: 14px; }
+  .study-link img { width: clamp(60px,12%,90px); height: auto; }
+  .study-link h2 { color: var(--ink); font-size: clamp(16px,1.6vw,23px); }
+  .study-link :global(svg) { margin-left: auto; }
+  .study-link:hover h2 { color: var(--accent); }
+  .entries { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0 2.6%; border-bottom: 1px solid var(--line); }
+  .entry:not([hidden]) {
+    display: grid; align-items: center; gap: 20px; grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 7em auto;
+    border-top: 1px solid var(--line); padding: 23px 0; transition: color .18s;
+  }
+  h3 { font-size: clamp(18px,1.5vw,22px); font-weight: 500; letter-spacing: -.015em; overflow-wrap: anywhere; }
+  .entry p { color: var(--muted); font-size: clamp(15px,1.12vw,17px); text-wrap: pretty; }
+  .entry span { font-size: 14px; color: var(--muted); }
+  .entry :global(svg) { transition: transform .22s; }
+  .entry:is(:hover,:focus-visible) { color: var(--accent); }
+  .entry:is(:hover,:focus-visible) :global(svg) { transform: translateX(4px); }
+  #catalog:not([data-filtered]) .illustrated {
+    grid-column: auto; grid-template-columns: 1fr auto; align-content: start; gap: 6px 8px;
+    padding: 0 0 clamp(32px,3.6vw,56px); border: 0;
+  }
+  .illustrated :global(.illustration) { grid-column: 1/-1; margin-bottom: 13px; }
+  .illustrated p { grid-column: 1/-1; }
+  #catalog:not([data-filtered]) .illustrated span, [data-filtered] :global(.illustration) { display: none; }
+  #catalog:not([data-filtered]) .illustrated :global(svg) { grid-area: 2 / 2; }
+  [data-filtered] .entry { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) auto; }
+  [data-filtered] .entry span { display: none; }
+  [data-filtered] .entry p { grid-column: auto; }
+  @media (max-width: 1040px) {
+    .entries { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 4%; }
+  }
+  @media (max-width: 800px) {
+    .catalog-head { flex-direction: column; align-items: start; margin-bottom: 24px; }
+    .entry:not([hidden]), [data-filtered] .entry { grid-template-columns: minmax(0,1fr) auto; gap: 6px 12px; padding-block: 18px; }
+    .entry span { display: none; }
+    .entry :global(svg) { grid-area: 1 / 2; }
+    .entry p { grid-column: 1 / -1; }
+  }
+  @media (max-width: 560px) {
+    .illustrated h3 { font-size: 16px; }
+    .illustrated p { font-size: 14px; }
+    .illustrated :global(.illustration) { margin-bottom: 6px; }
+    #catalog:not([data-filtered]) .illustrated { grid-template-columns: minmax(0, 1fr); padding-bottom: 24px; }
+    #catalog:not([data-filtered]) .illustrated :global(svg) { display: none; }
+    .study-link { column-gap: 12px; }
+  }
+  @media (max-width: 320px) {
+    .entries { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

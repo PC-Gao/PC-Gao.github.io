@@ -1,0 +1,19 @@
+---
+import type { ProjectCover } from '../lib/posts';
+
+interface Props { cover: ProjectCover }
+const { cover } = Astro.props;
+---
+<div class="illustration">
+  {cover.map(({ slug }) => (
+    <img src={'/thumbs/' + slug + '.webp'} alt="" loading="lazy" decoding="async" draggable="false" />
+  ))}
+</div>
+<style>
+  .illustration {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 100%;
+    gap: 2px; aspect-ratio: 1.6; overflow: hidden; border-radius: 12px; background: var(--panel);
+  }
+  img { width: 100%; height: 100%; object-fit: cover; transition: scale .45s; }
+  :global(a:hover) img:only-child { scale: 1.02; }
+</style>

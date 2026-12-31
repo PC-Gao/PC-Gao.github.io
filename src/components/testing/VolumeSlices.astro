@@ -1,0 +1,84 @@
+---
+// Each view fixes one coordinate and shows the other two in the same synthetic volume.
+const views = [
+  { name: '轴位', axis: 'Z', order: [0, 1, 2] },
+  { name: '冠状', axis: 'Y', order: [0, 2, 1] },
+  { name: '矢状', axis: 'X', order: [1, 2, 0] },
+];
+const objects = [
+  { c: [50, 50, 50], r: [46, 40, 43], color: '#c1c8c5' },
+  { c: [50, 50, 50], r: [43, 37, 40], color: '#4d5659' },
+  { c: [33, 43, 54], r: [12, 19, 20], color: '#929c9b' },
+  { c: [33, 43, 54], r: [9, 16, 17], color: '#292f32' },
+  { c: [59, 42, 60], r: [18, 15, 21], color: '#ee9165' },
+  { c: [62, 68, 46], r: [15, 8, 12], color: '#e0e0d5' },
+];
+---
+<figure>
+  <form class="slices" data-pagefind-ignore>
+    <div class="toolbar">
+      <strong>正交切片 · 合成体数据</strong>
+      <button type="reset">复位</button>
+    </div>
+    <div class="views">
+      {views.map(({ name, axis, order: [u, v, depth] }) => (
+        <label>
+          <svg role="img" aria-label={name + '切片'} viewBox="0 0 100 100">
+            {objects.map(({ c, r, color }) => {
+              const scale = Math.sqrt(Math.max(0, 1 - ((50 - c[depth]) / r[depth]) ** 2));
+              return <ellipse cx={c[u]} cy={c[v]} rx={r[u] * scale} ry={r[v] * scale} fill={color}
+                data-geometry={[r[u], r[v], c[depth], r[depth]].join(',')} />;
+            })}
+            <path d="M50 0V100" data-axis={u} />
+            <path d="M0 50H100" data-axis={v} />
+          </svg>
+          <span>{name} {axis} <output>50</output></span>
+          <input type="range" name={axis} min="0" max="100" value="50" aria-label={name + ' ' + axis + ' 层号'} />
+        </label>
+      ))}
+    </div>
+  </form>
+  <figcaption>拖动任一滑块，观察橙色椭球的截面和另外两个视图的定位线。网页示意使用几何体，不是扫描影像或软件截图。</figcaption>
+</figure>
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('form.slices')) {
+    const inputs = Array.from(form.querySelectorAll('input'));
+    function render() {
+      const xyz = inputs.map(input => input.valueAsNumber).reverse();
+      for (const input of inputs) {
+        const pane = input.closest('label')!;
+        pane.querySelector('output')!.value = input.value;
+        for (const ellipse of pane.querySelectorAll('ellipse')) {
+          const [rx, ry, center, radius] = ellipse.dataset.geometry!.split(',').map(Number);
+          const factor = Math.sqrt(Math.max(0, 1 - ((input.valueAsNumber - center) / radius) ** 2));
+          ellipse.setAttribute('rx', String(rx * factor));
+          ellipse.setAttribute('ry', String(ry * factor));
+        }
+        const [vertical, horizontal] = pane.querySelectorAll('path');
+        vertical.setAttribute('d', 'M' + xyz[Number(vertical.dataset.axis)] + ' 0V100');
+        horizontal.setAttribute('d', 'M0 ' + xyz[Number(horizontal.dataset.axis)] + 'H100');
+      }
+    }
+    form.addEventListener('input', render);
+    form.addEventListener('reset', () => requestAnimationFrame(render));
+    render();
+  }
+</script>
+<style>
+  figure { margin: 1.8em 0; font-size: 15px; }
+  form { padding: 20px; border: 1px solid var(--line); background: var(--panel); border-radius: 14px; }
+  .toolbar, span { display: flex; align-items: center; justify-content: space-between; }
+  button { color: var(--accent); }
+  .views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+  svg { background: #161a1d; border-radius: 8px; display: block; width: 100%; }
+  path { stroke: white; opacity: .7; stroke-width: .45; stroke-dasharray: 2 1.5; }
+  span { margin-top: 8px; }
+  output { color: var(--muted); font-variant-numeric: tabular-nums; }
+  input { accent-color: var(--accent); width: 100%; margin: 0; display: block; height: 32px; cursor: pointer; }
+  figcaption { color: var(--muted); font-size: 14px; line-height: 1.6; margin-top: 10px; }
+  @media (max-width: 560px) {
+    form { padding: 12px; }
+    .views { gap: 8px; }
+    span { font-size: 13px; }
+  }
+</style>
